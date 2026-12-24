@@ -70,6 +70,13 @@ article button{margin:2cqw;width:90%}
 .card strong{display:block;color:#935019;margin:3cqw 0;font-size:3.4cqw}
 .card button{display:block;width:94%;margin:2cqw auto}
 .card .link{margin:3.5cqw auto 0}
+#world{position:absolute;top:7%;left:47%;width:36%;height:5%;background:#ffdf80;font-size:3.75cqw;padding:0;box-shadow:0 .7cqw #4a2e1b}
+.world{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw}
+.world button{padding:1cqw;font-size:4cqw;border-radius:4cqw;background:#fff9ed;box-shadow:0 .7cqw #4a2e1b}
+.world button[aria-pressed=true]{background:#c9ecad}
+.world canvas{display:block;position:static;width:100%;height:auto;pointer-events:none}
+.world small{margin:0;color:#824214;font-size:3cqw}
+#privacy{top:0!important;left:34%!important;background:#fff3d4}
 </style>
 <script async src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
 </head><body>
@@ -82,6 +89,7 @@ article button{margin:2cqw;width:90%}
 le Bento<small></small></button><button id="sticks">Baguettes
 Magiques<small></small></button><button id="tea">Thé Zen
 Gel 10 s<small></small></button></div>
+<button id="world" aria-label="Choisir la cuisine">Japon ▾</button>
 <div id="menu">
 <button class="mode" id="start"><b>01</b>Service Rush<small>Arcade infini &amp; clients</small></button>
 <button class="mode" id="academy"><b>02</b>Académie Sushi<small>Campagne &amp; recettes</small></button>
@@ -151,7 +159,93 @@ function drawFood(i){
  for(let j=-3;j<=9;j+=6)oval(j,-18+j*.4,4,4,'#94d564',green,1.5);
  face(20,.84);break
  }}
-const sprites=R.map((_,i)=>{let b=document.createElement('canvas');b.width=b.height=384;let old=c;c=b.getContext("2d");c.scale(3,3);c.translate(64,64);c.lineJoin=c.lineCap="round";drawFood(i);c=old;return b});
+const paints=[
+'9fb544 b66a40 ffd898 f0a13b f7cf62 df9042 ebb359 e98443 e97d31 c7754c ffd564',
+'986043 ff8da4 f0bc50 bc6442 9a5536 cf7b31 f3a739 f69283 d99654 f3c974 ffb44e',
+'ffce54 e68b33 f4b347 ff82ab ff92c1 e76240 dfa34c d88947 ff8fa9 ffb63c f19d32',
+'575172 f74e37 ffe2a8 dd8849 ffd36a e8b774 a36040 e36032 f1ab49 ffca4b ffc451',
+'f14b3f ffcb39 d68841 eeb854 fcc044 ffd44a 8ab553 f8d291 e3653d a9ca43 ffb235',
+'fff3da ffe4ac 41504a e39732 ec5035 d79753 f9c471 ce662f ffa4b5 b95633 f05b42',
+'97d746 f6deb4 d78632 bfce55 ffc43b e38c33 95be65 f16541 ff7450 81c8cd ffd32c',
+'e6b56c ab702b 75944f feb24e d59042 73b945 ddaa46 ffe3a1 e4bc78 c7633a c8d35b',
+'93512f 925133 ffc963 e5a546 f3ac47 fff1cc 87429c ef8233 764334 b34d38 dd8545'];
+function localDish(t,i){
+ const f=t.colors[i],a=t.art[i],p=t.palette[0],d='#a04f27',g='#77ae44',w='#fff2cd',s='#eb5036',y='#ffc63d';
+ const disk=(r=46,h=r)=>oval(0,0,r,h,f,ink,4),spots=(n,col,r=3)=>{for(let j=0;j<n;j++)oval(31*Math.cos(j*2.4)*Math.sqrt(j/n),-19+15*Math.sin(j*2.4)*Math.sqrt(j/n),r,r,col)};
+ const dots=(col,n=6)=>{for(let j=0;j<n;j++)oval(-30+j*60/(n-1),-19+5*Math.sin(j*4),4,5,col)};
+ let fy=7,k=.89;
+ switch(a){
+ case 'olive':case 'date':case 'bean':case 'tomato':case 'lime':case 'truffle':case 'nugget':case 'gnocchi':
+  disk(a==='date'?35:45,46);
+  if(a==='olive')oval(0,-29,12,8,d,ink,2);
+  if(a==='date'||a==='bean')path('M-3 -41 Q14 -24 0 -7 M0 23 Q-5 32 2 43',null,ink,5);
+  if(a==='tomato'||a==='lime')path('M0 -34Q15 -56 32 -43Q19 -25 0 -34L-24 -28L-7 -41Z',g);
+  if(a==='gnocchi')for(let j=-22;j<=22;j+=11)line(j,-33,j-7,-14,'#daa568',5);
+  if(a==='truffle'||a==='nugget')spots(21,a==='truffle'?ink:d,2);
+  if(a==='truffle')path('M-46 17L-34 46H34L46 17Z','#ff98b9');
+  break;
+ case 'moon':path('M-49 14Q-41 -60 0 -40Q41 -58 49 14Q55 56 24 31Q0 15 -24 31Q-55 56 -49 14Z',f,ink,4);
+  for(let j=-30;j<=30;j+=15)line(j,-34,j*.83,-16,d,3);fy=-2;break;
+ case 'triangle':case 'slice':case 'drop':
+  path(a==='drop'?'M0 -50C-9 -30 -45 -12 -42 14C-40 59 40 59 42 14C45 -12 9 -30 0 -50Z':'M-46 22L-8 -42Q0 -53 8 -42L46 22Q54 41 33 41H-33Q-54 41 -46 22Z',f,ink,4);
+  if(a==='slice'){line(-40,30,40,30,d,10);oval(0,-15,9,9,s)}
+  else path('M-30 27L8 16L19 -7',null,d,3);fy=9;k=.74;break;
+ case 'pancake':case 'pie':case 'pizza':case 'ring':case 'donut':case 'maki':
+  disk();
+  if(a==='ring'||a==='donut'){oval(0,-10,15,15,cream,ink);fy=18;k=.76}
+  if(a==='maki'){oval(0,0,36,36,w);dots(s,4)}
+  if(a==='pizza'||a==='pie'){oval(0,0,38,38,a==='pizza'?s:w,d,2);for(let j=0;j<8;j++)oval(Math.sin(.785*j)*30,Math.cos(.785*j)*30,7,7,j%2?f:a==='pizza'?w:s);k=.7;fy=0}
+  else spots(18,a==='pancake'?d:w,2);break;
+ case 'square':case 'toast':case 'stack':case 'macaron':case 'burger':
+  if(a==='burger'||a==='macaron'){
+   for(let j=0;j<(i===10?2:1);j++){rect(-44,-19+j*20,88,22,10,a==='burger'?d:w);line(-43,-9+j*20,43,-9+j*20,a==='burger'?g:w,7)}
+   rect(-44,i===10?20:4,88,22,11,f);path('M-46 -14Q-46 -47 0 -47Q46 -47 46 -14Z',f);dots(w);fy=-26;k=.68
+  }else if(a==='stack'){
+   for(let j=2;j>=0;j--){rect(-44,-36+j*25,88,30,9,f);line(-38,-13+j*25,38,-13+j*25,w,6)}
+   dots(i===6?ink:y,4)
+  }else{rect(-41,-39,82,78,13,f,ink,4);for(let j=-29;j<=29;j+=14)line(j,-32,j-6,-15,d);if(a==='toast'||i===6)dots(a==='toast'?s:g)}
+  break;
+ case 'stick':case 'fry':case 'roll':case 'wrap':case 'dog':case 'eclair':
+  c.rotate(-.53);line(0,-51,0,54,ink,9);line(0,-51,0,54,'#ffc586',5);
+  if(a==='stick'&&i!==3){for(let j=0;j<3;j++){rect(-28,-48+j*30,56,31,9,f);line(-19,-38+j*30,19,-38+j*30,j%2?g:d,5)}}
+  else{rect(-28,-46,56,92,a==='fry'?7:24,f,ink,4);
+   if(a==='dog'||a==='fry'||a==='eclair'||a==='stick')path('M-13 -33L11 -26L-13 -19L11 -12',null,a==='eclair'?w:y,6);
+   else{oval(0,-32,23,11,w,ink,2);oval(-9,-32,8,7,g);oval(8,-31,6,6,s);line(-24,22,24,31,d)}
+  }k=.69;break;
+ case 'shell':case 'mold':case 'drink':
+  if(a==='drink'){line(9,-20,17,-52,ink,8);line(9,-20,17,-52,s,4)}
+  path('M-41 -29Q0 -52 41 -29L31 34Q0 51 -31 34Z',f,ink,4);
+  for(let j=-3;j<=3;j++)line(10*j,-29,8*j,30,a==='mold'?d:w,3);
+  if(a!=='shell')oval(0,-30,42,12,a==='drink'?cream:d,ink);break;
+ case 'cake':
+  rect(-35,0,70,43,11,f);for(let j=0;j<3;j++)oval(0,-j*15,43-j*11,14,i===10?y:cream,ink);
+  oval(0,-44,8,8,s,ink,2);fy=21;break;
+ case 'tajine':
+  oval(0,23,49,21,d,ink);path('M-49 17L-10 -38H10L49 17Q0 36 -49 17Z',f,ink,4);rect(-12,-47,24,10,5,y);line(-19,-20,19,-20,w,4);fy=3;k=.72;break;
+ case 'pot':case 'bowl':case 'platter':
+  if(a==='pot'){disk(41,42);rect(-31,-41,62,18,8,f);oval(0,-39,32,8,d,ink);line(-39,21,39,21,w,4)}
+  else{
+   path('M-50 -9Q-45 47 0 46Q45 47 50 -9Z',i===10?y:t.palette[2],ink,4);
+   oval(0,-10,49,20,w,ink);oval(0,-14,44,19,f);
+   for(let j=0;j<7;j++)oval(33*Math.cos(j*2.4),-21+9*Math.sin(j*2.4),9,7,[g,s,w,y,d][(j+i)%5],ink,1.3);
+   if(a==='platter')for(let j=-1;j<=1;j++)rect(j*24-9,-42,18,26,6,j?d:s,ink,2);
+   if(t.name==='Maroc'){oval(0,-28,24,13,y);dots(s,5)}
+   fy=20;k=.76
+  }break;
+ case 'taco':disk(47,37);dots(g);line(-33,-9,33,-9,s,5);break;
+ case 'chili':path('M-35 -19Q-20 -57 23 -30Q54 0 18 42Q-8 61 -4 33Q4 14 -35 -19Z',f,ink,4);line(-20,-35,-26,-49,g,10);fy=-9;k=.68;break;
+ case 'pineapple':path('M-20 -24L-31 -49L-8 -37L0 -58L13 -37L33 -49L20 -19Z',g);oval(0,8,39,42,f,ink,4);dots(d,5);break;
+ case 'crab':case 'fish':case 'steak':
+  if(a==='fish')path('M17 0L49 -31V31Z',f);
+  if(a==='crab')for(let m of [-1,1]){oval(m*38,-26,13,16,f,ink);for(let j=0;j<3;j++)line(m*22,j*9,m*48,j*13,ink,4)}
+  disk(40,33);if(a==='steak')dots(w);break;
+ default:disk()
+ }
+ oval(-14,fy-18,6,3,'#ffffff90');face(fy,k)
+}
+
+function buildSprites(){return R.map((_,i)=>{let b=document.createElement('canvas');b.width=b.height=384;let old=c;c=b.getContext("2d");c.scale(3,3);c.translate(64,64);c.lineJoin=c.lineCap="round";culture==='jp'?drawFood(i):localDish(theme,i);c=old;return b});}
+let sprites;
 function food(i,x,y,r,a=0,bounce=0){
  c.save();c.translate(x,y);c.rotate(a);c.scale(r/50*(1+bounce),r/50*(1-bounce));c.drawImage(sprites[i],-64,-64,128,128);c.restore()
 }
@@ -179,7 +273,7 @@ function fx(level=0){
  if(level&&clip){let src=a.createBufferSource(),gain=a.createGain();src.buffer=clip;
  gain.gain.value=.5;src.connect(gain).connect(a.destination);
  if(level<0)src.start();else{let len=clip.duration/10;gain.gain.setTargetAtTime(0,a.currentTime+len*.85,.025);src.start(0,(level-1)*len,len)}return}
- let t=a.currentTime,g=a.createGain(),o=a.createOscillator(),dur=level<0?.58:.145;
+ let t=a.currentTime,g=a.createGain(),o=a.createOscillator(),dur=level<0?.58:fever()?.084:.145;
  let freq=level<0?175:level?390+level*80:460;
  o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(level<0?32:level?freq*2.7:90,t+dur);
  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.11,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
@@ -207,7 +301,7 @@ const MonetizationManager={
   return this.rewarded()
  },
  key:sim?'test.isAdFree':'isAdFree',isAdFree:false,ad:null,store:null,
- set(v){this.isAdFree=v;save(this.key,v);menus()},
+ set(v){this.isAdFree=v;save(this.key,v);if(state==='home'||state==='over')selectTheme(v?codes[read('world')]||'jp':'jp');else if(state==='play')menus()},
  async init(){
  this.set(!!read(this.key));if(sim)return;
  const P=window.CdvPurchase;
@@ -230,7 +324,7 @@ const MonetizationManager={
  return this.ad=ad
  },
  async purchase(){
- const perks='Pack VIP Sushiman • '+(this.price||'2,99 €')+'\n\nSans publicité · 3 pouvoirs à volonté avec recharge de 15 s · Seconde chance sans pub · Sushiman Doré et +5 s par client.';
+ const perks='Pack VIP Sushiman • '+(this.price||'2,99 €')+'\n\n9 cuisines et 90 recettes supplémentaires · Sans publicité · 3 pouvoirs à volonté avec recharge de 15 s · Seconde chance sans pub · Sushiman Doré et +5 s par client.';
  if(!await modal(perks+(sim?'\n\nSimulation sans paiement.':''),sim?'Tester le VIP':'Ouvrir Google Play','Annuler'))return;
  if(sim){this.set(true);return}
  let offer=this.store?.get(CFG.sku,this.platform)?.getOffer();
@@ -257,7 +351,7 @@ const MonetizationManager={
 };
 const money=MonetizationManager;
 function menus(){
- let play=state==='play';$('privacy').hidden=play||!money.privacy;$('menu').hidden=play;$('powers').hidden=$('pause').hidden=!play;
+ let play=state==='play';$('world').hidden=play;$('world').textContent=theme.name+' ▾';$('privacy').hidden=play||!money.privacy;$('menu').hidden=play;$('powers').hidden=$('pause').hidden=!play;
  $('catalog').hidden=true;
  $('start').innerHTML='<b>01</b>Service Rush<small>'+(state==='over'&&!academy?'Rejouer · Arcade infini':'Arcade infini &amp; clients')+'</small>';
 
@@ -267,7 +361,7 @@ function menus(){
 }
 async function guard(fn){if(busy||dialogResolve)return;busy=true;pointer=null;try{await fn()}catch(e){console.warn(e);toast('Service indisponible, réessaie plus tard')}finally{busy=false}}
 $('privacy').onclick=()=>guard(async()=>{await window.Capacitor.Plugins.AdMob.showPrivacyOptionsForm();money.ad=null});
-$('buy').onclick=()=>guard(()=>money.vip?modal('Sushiman Doré actif\n+5 s de patience par client\n3 pouvoirs sans pub • recharge 15 s\n1 seconde chance sans pub par partie','Fermer'):money.purchase());$('restore').onclick=()=>guard(()=>money.restore());
+$('buy').onclick=()=>guard(()=>money.vip?modal('10 cuisines disponibles · Sushiman Doré actif\n+5 s de patience par client\n3 pouvoirs sans pub • recharge 15 s\n1 seconde chance sans pub par partie','Fermer'):money.purchase());$('restore').onclick=()=>guard(()=>money.restore());
 $('pause').onclick=()=>guard(async()=>{
  const help=academy?'Chaque lâcher coûte un coup. Seules les pièces créées par fusion comptent. Les coups bonus ne font pas gagner d’étoiles.':'Tous les 5 clients, sers le VIP pour vider le haut du bento. Le client aux yeux en cœur retire les arêtes. Le Thé Zen apaise les clients.';
  if(!await modal('Pause\nGlisse pour viser, relâche pour jouer.\n3 fusions en moins de 3 s déclenchent le Fever ×2 pendant 5 s.\n'+help,'Reprendre','Menu principal')){state='home';menus()}
@@ -277,11 +371,11 @@ const fever=()=>clock<feverEnd-1e-6;
 function combo(){
  if(fever())return;
  chain=chain.filter(t=>clock-t<3000-1e-6);chain.push(clock);
- if(chain.length===3){feverEnd=clock+5000;chain=[];shake=Math.max(4,shake)}
+ if(chain.length===3){feverEnd=clock+5000;nextSpark=clock;chain=[];shake=Math.max(4,shake)}
 }
 // Académie : chaque objectif est [niveau produit par fusion, quantité].
 // Les grandes pièces de départ sont posées dans le bento, jamais tirées en haut.
-const lessons=[
+const japan=[
  ['Onigiri',8,[[5,1]],'Riz japonais, sel et feuille de nori','Le tonjiki, ancêtre de l’onigiri, se dégustait déjà à l’époque de Heian.'],
  ['Maki Concombre',12,[[2,3]],'Riz vinaigré, concombre et nori','Le kappa maki doit son nom au kappa, créature légendaire friande de concombre.'],
  ['Tamago Nigiri',16,[[3,3],[2,1]],'Riz vinaigré, omelette et nori','Dans la tradition d’Edo, l’omelette peut coiffer le riz comme une selle.'],
@@ -293,19 +387,78 @@ const lessons=[
  ['Chirashi',38,[[4,4],[3,4],[2,4]],'Riz vinaigré, saumon, omelette et concombre','Chirashi signifie « éparpillé », comme les garnitures sur le riz.'],
  ['Ramen Royal',42,[[10,1],[6,3]],'Nouilles de blé, bouillon, œuf, nori et ciboule','Les ramen japonais trouvent leurs racines dans les soupes de nouilles chinoises.']
 ].map(([title,limit,targets,ingredients,fact])=>({title,limit,targets,ingredients,fact}));
+
+// L'indice de la pièce reste la clé physique. Les recettes ne stockent que ces indices.
+const CULTURES={jp:{name:'Japon',vip:false,decor:'Kiosque traditionnel',palette:['#ff8b76','#385950','#ffd595'],items:names,recipes:japan,art:[],colors}};
+const codes=['jp','ma','fr','us','it','mx','kr','th','lb','br'];
+const menusDuMonde=`Maroc|Médina|087d79 2363a5 ffc354|Olive,Datte,Corne de gazelle,Briouate,Baghrir,Msemen,Pastilla,Brochette,Tajine poulet,Tanjia,Couscous Royal|olive date moon triangle pancake square pie stick tajine pot bowl|dattes et noix;La datte pousse en grappes sur le palmier dattier.|amandes et fleur d’oranger;La pâte fine enveloppe une farce en croissant.|feuille de brick et fromage;On peut aussi plier la briouate en cigare.|semoule et levure;La fermentation donne au baghrir ses mille trous.|semoule et huile;Le pliage en carré crée le feuilletage.|poulet et amandes;Le sucre et la cannelle décorent souvent la pastilla.|viande et cumin;La cuisson sur braises parfume les dés de viande.|poulet, olives et citron confit;Le couvercle conique ramène la vapeur vers le plat.|bœuf, ail et cumin;À Marrakech, la tanjia cuit lentement dans une jarre.|semoule, légumes et agneau;Les grains gonflent à la vapeur dans le couscoussier.
+France|Boulangerie|315584 de6a78 ffda90|Grain de café,Macaron,Madeleines,Canelé,Éclair,Pain au chocolat,Croissant,Tartelette,Paris-Brest,Mille-feuille,Pièce Montée|bean macaron shell mold eclair square moon pie ring stack cake|amande, sucre et blanc d’œuf;La petite bordure sous la coque se nomme la collerette.|œufs, beurre et farine;Le moule imprime une coquille sur la madeleine.|lait, vanille et sucre;Le canelé bordelais se reconnaît à sa croûte caramélisée.|pâte à choux et chocolat;On garnit le chou allongé après cuisson.|pâte levée feuilletée et chocolat;La pâte s’enroule autour de bâtons de chocolat.|beurre, farine et levure;Le tourage superpose beurre et pâte en fines couches.|pâte sablée, crème et fraises;Une cuisson à blanc prépare le fond avant le garnissage.|pâte à choux et praliné;Sa couronne évoque une roue de vélo.|feuilletage et crème pâtissière;Le glaçage traditionnel se décore au peigne.|choux, crème et caramel;Le caramel colle les choux en pyramide.
+USA|Diner rétro|c93668 263462 67eeff|Frite,Nugget,Onion Ring,Donut,Cupcake,Hot-Dog,Pancakes,Cheeseburger,Milkshake,Pizza Slice,Méga Burger Royal|fry nugget ring donut cake dog stack burger drink slice burger|poulet et chapelure;La panure dore autour du poulet.|oignon et pâte à frire;Les couches de l’oignon forment les anneaux.|farine, levure et glaçage;Le trou aide le centre à cuire uniformément.|génoise et crème;La caissette individuelle maintient la forme du gâteau.|pain, saucisse et moutarde;La saucisse se glisse dans un petit pain fendu.|lait, œufs et farine;Les bulles de surface indiquent quand retourner la pâte.|pain, steak et cheddar;Le fromage fond sur le steak encore chaud.|lait et glace vanille;Le mixage fait mousser le lait.|pâte, tomate et mozzarella;À New York, on plie souvent la part en deux.|pain au sésame, steaks et cheddar;Les étages alternent viande chaude et garnitures fraîches.
+Italie|Trattoria|328154 c54235 ffd38e|Olive noire,Tomate cerise,Gnocchi,Bruschetta,Ravioli,Cannolo,Tiramisu,Lasagne,Calzone,Spaghetti,Pizza Napolitaine Géante|olive tomato gnocchi toast square roll stack stack moon bowl pizza|tomate et basilic;Une tomate cerise peut aussi être jaune.|pomme de terre et farine;Les stries retiennent la sauce.|pain, ail et tomate;On frotte le pain grillé avec une gousse d’ail.|pâte, ricotta et épinards;Les bords soudés enferment la farce.|pâte frite et ricotta;On garnit le tube au dernier moment pour garder son croquant.|café, biscuits et mascarpone;Les biscuits absorbent le café avant le repos au frais.|pâtes, ragù et béchamel;Les feuilles de pâte séparent les couches de sauce.|pâte à pizza, tomate et fromage;La pâte repliée dessine une demi-lune.|blé dur, tomate et basilic;L’amidon de l’eau de cuisson aide à lier la sauce.|farine, tomate et mozzarella;Le bord gonflé de la pizza s’appelle le cornicione.
+Mexique|Papel picado|ce396b 108582 ffd34b|Piment,Nacho,Churro,Empanada,Taco,Quesadilla,Tamale,Burrito,Enchilada,Guacamole Bowl,Fiesta Platter|chili triangle fry moon taco slice wrap wrap roll bowl platter|tortilla et fromage;La tortilla coupée en triangles devient croustillante.|farine, sucre et cannelle;Une douille étoilée dessine les stries.|pâte, viande et oignon;Les bords peuvent être tressés à la main.|tortilla, viande et coriandre;Une petite tortilla souple se replie autour de la garniture.|tortilla et fromage;La cuisson sur le comal dore la tortilla.|maïs, piment et poulet;Le tamal cuit à la vapeur dans une feuille.|tortilla de blé et haricots;Les extrémités repliées retiennent la garniture.|tortilla, poulet et sauce pimentée;La sauce enrobe la tortilla roulée.|avocat, citron vert et oignon;Le molcajete est un mortier en pierre.|tacos, salsa et haricots;Les sauces à part permettent de doser le piment.
+Corée|Marché de nuit|862eb2 202447 ff769a|Tteok,Mandu,Kimbap,Corn Dog,Tteokbokki,Japchae,Bibimbap,Poulet frit,Bingsu,Barbecue,Hot Pot Royal|gnocchi moon maki stick bowl bowl bowl nugget cake platter pot|pâte, chou et tofu;Les mandu peuvent être grillés ou cuits à la vapeur.|riz, algue et légumes;Une touche d’huile de sésame parfume le riz.|saucisse, pâte et chapelure;Des dés de pomme de terre peuvent couvrir la panure.|gâteaux de riz et gochujang;La sauce rouge enrobe les cylindres de riz.|vermicelles de patate douce et légumes;Les nouilles deviennent translucides à la cuisson.|riz, légumes et œuf;On mélange les garnitures au riz avant de manger.|poulet et fécule;Une seconde friture renforce le croustillant.|glace pilée et haricots rouges;La glace finement rasée évoque la neige.|bœuf, poire et sauce soja;La poire râpée attendrit la viande marinée.|bouillon, tofu et champignons;Les ingrédients mijotent ensemble à table.
+Thaïlande|Marché flottant|057e8c b84c34 ffc74e|Citron vert,Rouleau printemps,Satay,Som Tam,Mangue Sticky Rice,Pad Thaï,Curry Vert,Tom Yum,Crabe,Poisson vapeur,Ananas Royal|lime wrap stick bowl platter bowl bowl pot crab fish pineapple|galette, carotte et vermicelles;On replie les côtés avant de rouler la galette.|poulet, curcuma et cacahuètes;Les fines brochettes cuisent rapidement sur le gril.|papaye verte, citron vert et piment;Le pilon fait pénétrer la sauce dans les filaments.|mangue, riz gluant et coco;Le riz chaud absorbe le lait de coco.|nouilles de riz, tamarin et œuf;Le tamarin apporte une touche acidulée.|piment vert, basilic et lait de coco;La couleur vient des piments frais.|crevettes, citronnelle et galanga;Les aromates infusent dans le bouillon.|crabe, ail et poivre;La carapace rougit sous l’effet de la chaleur.|poisson, ail et citron vert;La vapeur préserve la chair délicate.|ananas, riz et noix de cajou;Le fruit évidé peut servir de plat.
+Liban|Jardin des cèdres|246e55 ba5942 efdab5|Pois chiche,Falafel,Feuille vigne,Sambousek,Fatayer,Taboulé,Baklava,Houmous,Chawarma,Mix Grill,Mezzé Royal|olive nugget wrap moon triangle bowl square bowl wrap stick platter|pois chiches, fèves et herbes;Les légumineuses trempées sont moulues avant friture.|feuilles de vigne, riz et citron;Les rouleaux sont serrés dans la casserole.|pâte, fromage et persil;Le chausson se ferme en demi-lune.|pâte, épinards et sumac;Trois plis emprisonnent les épinards.|persil, menthe, tomate et boulgour;Le persil domine le taboulé libanais.|pâte filo, pistaches et sirop;Les feuilles très fines forment un feuilletage craquant.|pois chiches, tahini et citron;Le tahini est une purée de sésame.|viande marinée, ail et pain;La broche verticale tourne devant la chaleur.|agneau, poulet et kafta;Les brochettes permettent des cuissons séparées.|houmous, taboulé et falafels;Le mezzé réunit plusieurs petits plats à partager.
+Brésil|Plage tropicale|07836c 1578af ffda43|Grain café,Brigadeiro,Pão de Queijo,Pastel,Coxinha,Tapioca,Açai Bowl,Moqueca,Feijoada,Picanha,Plateau Churrasco|bean truffle nugget square drop moon bowl pot bowl steak platter|cacao, beurre et lait concentré;On roule les bouchées dans des vermicelles au chocolat.|fécule de manioc et fromage;Le manioc donne à ce petit pain son cœur élastique.|pâte fine et fromage;La pâte gonfle et se couvre de bulles dans l’huile.|poulet effiloché et chapelure;La forme rappelle un pilon de poulet.|fécule de manioc et coco;Les grains hydratés se soudent sur la plaque chaude.|açaï, banane et granola;La pulpe de la baie colore le bol en violet.|poisson, tomate et poivron;La version bahianaise emploie souvent de l’huile de dendê.|haricots noirs et porc;Le mijotage épaissit le bouillon de haricots.|bœuf et gros sel;La couche de gras protège la viande sur le gril.|viandes grillées, farofa et vinaigrette;La farofa se prépare avec de la farine de manioc grillée.`;
+const goals=[[[1,2]],[[2,3]],[[3,3],[2,1]],[[4,3],[2,2]],[[5,3],[3,2]],[[6,2],[4,2]],[[7,2],[5,3]],[[8,1],[3,3]],[[9,1],[4,4]],[[10,1],[6,3]]];
+menusDuMonde.split('\n').forEach((row,index)=>{
+ const [name,decor,palette,foods,art,...cards]=row.split('|'),items=foods.split(',');
+ const recipes=cards.map((entry,j)=>{
+  const [ingredients,fact]=entry.split(';');
+  return {title:items[j+1],ingredients,fact,targets:goals[j],limit:[8,12,16,19,22,25,30,34,38,42][j]}
+ });
+ CULTURES[codes[index+1]]={name,decor,items,art:art.split(' '),palette:palette.split(' ').map(x=>'#'+x),recipes,vip:true,colors:paints[index].split(' ').map(x=>'#'+x)}
+});
+let culture='jp',theme=CULTURES.jp,lessons=japan;
+const recipeKey=j=>culture==='jp'?'recipe.v6.'+j:'recipe.'+culture+'.'+j;
+function selectTheme(id){
+ const t=CULTURES[id];if(!t||t.vip&&!money.vip||!['home','over'].includes(state))return;
+ culture=id;theme=t;names=t.items;colors=t.colors;dishNames=id==='jp'?japanNames:names;
+ lessons=t.recipes;sprites=buildSprites();save('world',codes.indexOf(id));menus()
+}
+function world(){
+ const grid=$('entries');grid.replaceChildren();$('catalog').hidden=false;$('catalog').scrollTop=0;
+ $('heading').textContent='Cuisines du monde';$('intro').textContent=money.vip?'Pass VIP · 10 destinations':'Japon gratuit · 9 destinations avec le pack VIP';
+ const box=document.createElement('div');box.className='world';grid.append(box);
+ for(const id of codes){
+  const t=CULTURES[id],locked=t.vip&&!money.vip,btn=document.createElement('button');
+  btn.setAttribute('aria-pressed',String(id===culture));
+  const img=document.createElement('canvas');img.width=280;img.height=120;let old=c;c=img.getContext('2d');c.scale(1.7,1.7);c.translate(2,-76);c.lineJoin=c.lineCap='round';
+  stall(id,t);c=old;
+  const title=document.createElement('b'),info=document.createElement('small');title.textContent=t.name;
+  info.textContent=locked?'★ VIP':id===culture?'✓ En cours':t.decor;
+  btn.append(img,title,info);box.append(btn);
+  btn.onclick=()=>guard(async()=>{if(locked&&!money.vip)await money.purchase();if(!t.vip||money.vip)selectTheme(id);else world()})
+ }
+ $('back').onclick=menus
+}
+$('world').onclick=world;
+function worldDeck(){
+ const supplies=[];
+ for(const [i,n] of lessons[chapter].targets){
+  const needed=n*2**Math.max(1,i-4);
+  const number=i>=8?16:needed;
+  supplies.push(...Array(number).fill(Math.min(4,i-1)))
+ }
+ if(chapter===8)create(8,80,floor-R[8]);
+ if(chapter===9){create(9,95,floor-R[9]);create(8,265,floor-R[8])}
+ return supplies
+}
+
 let used=0,extra=0,deck=[],progress=[],settled=0,lastActivity=0;
-const starsAt=j=>clamp(read('recipe.v6.'+j),0,3);
+const starsAt=j=>clamp(read(recipeKey(j)),0,3);
 const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const remaining=()=>lessons[chapter].limit+extra-used;
 const earned=(l,n)=>n<=Math.floor(.75*l.limit)?3:n<=Math.floor(.9*l.limit)?2:1;
-const dishNames=['Riz','Edamame','Maki','Tamago','Nigiri saumon','Onigiri','Gyoza','Takoyaki','California','Tempura','Ramen Royal'];
+const japanNames=['Riz','Edamame','Maki','Tamago','Nigiri saumon','Onigiri','Gyoza','Takoyaki','California','Tempura','Ramen Royal'];
+let dishNames=japanNames;
 function recipeImage(i){
  const img=document.createElement('img');img.alt='';img.src=sprites[i].toDataURL();return img
 }
 function catalog(campaign){
  const list=$('entries'),total=lessons.filter((l,j)=>starsAt(j)>0).length;
  $('catalog').hidden=false;
- $('heading').textContent=campaign?'Académie Sushi':'Livre de Recettes';
+ $('heading').textContent=(campaign?'Académie Sushi':'Livre de Recettes')+' · '+theme.name;
  $('intro').textContent=campaign?lessons.reduce((t,l,j)=>t+starsAt(j),0)+' / 30 étoiles · Un lâcher = un coup':total+' / 10 fiches · Termine les niveaux pour les ouvrir.';
  list.replaceChildren();
  const rows=document.createElement('div');rows.id='lessons';list.append(rows);
@@ -313,7 +466,7 @@ function catalog(campaign){
   const row=document.createElement('button'),n=starsAt(j);
   row.disabled=campaign?j>0&&!starsAt(j-1):!n;
   const icon=recipeImage(l.targets[0][0]);
-  if(j===8)icon.src=chirashiIcon();
+  if(culture==='jp'&&j===8)icon.src=chirashiIcon();
   row.append(icon);
   const title=document.createElement('b');title.textContent=(j+1)+'. '+l.title;row.append(title);
   const tip=document.createElement('span');tip.textContent=n?stars(n):row.disabled?'Verrouillé':l.limit+' coups';
@@ -353,7 +506,7 @@ function recipeCard(j,campaign){
   const name=document.createElement('b');name.textContent=n+' × '+dishNames[i];row.append(name);card.append(row)
  }
  textLine('p','Seules les fusions comptent. Chaque ligne indique le nombre de créations à réussir.');
- if(j===7||j===9)textLine('p',j===7?'Un California Roll est déjà prêt dans le bento.':'Une tempura et un California Roll sont déjà prêts.');
+ if(j===9)textLine('p','Déjà dans le bento • '+names[9]+' et '+names[8]);else if(j===(culture==='jp'?7:8))textLine('p','Déjà dans le bento • '+names[8]);
  textLine('h3','Dans l’assiette');textLine('p',l.ingredients);
  textLine('aside',l.fact);
  textLine('strong','★★★ ≤ '+Math.floor(l.limit*.75)+' coups   ·   ★★ ≤ '+Math.floor(l.limit*.9)+' coups');
@@ -365,22 +518,22 @@ $('back').onclick=()=>{state='home';menus()};
 function passed(){
  state='passed';pointer=null;
  const l=lessons[chapter],n=earned(l,used),first=!starsAt(chapter);
- save('recipe.v6.'+chapter,Math.max(starsAt(chapter),n));
+ save(recipeKey(chapter),Math.max(starsAt(chapter),n));
  const final=chapter===lessons.length-1;
- modal(stars(n)+'\n'+l.title+' réussi !\n'+used+' coups joués · '+score+' points\n'+(first?'Fiche ajoutée au Livre de Recettes.':'Meilleur résultat  '+stars(starsAt(chapter)))+(final?'\nDiplôme de Sushiman !':''),final?'Livre de Recettes':'Niveau suivant','Académie Sushi').then(next=>{
+ modal(stars(n)+'\n'+l.title+' • Bravo !\n'+used+' coups joués · '+score+' points\n'+(first?'Fiche ajoutée au Livre de Recettes.':'Meilleur résultat  '+stars(starsAt(chapter)))+(final?'\nDiplôme de Sushiman !':''),final?'Livre de Recettes':'Niveau suivant','Académie Sushi').then(next=>{
   state='home';menus();if(next&&!final)recipeCard(chapter+1,true);else catalog(!next)
  })
 }
 function makeDeck(){
- const supplies=[
+ const supplies=culture==='jp'?[
   [4,4], [1,1,1,1,1,1], [1,1,2,2,2,2,2,2], [3,3,1,1,3,3],
   [3,3,3,3,...Array(6).fill(4)], [...Array(16).fill(4),...Array(6).fill(1)],
   [...Array(16).fill(4)], [...Array(16).fill(4),...Array(6).fill(2)],
   [...Array(8).fill(3),...Array(8).fill(2),...Array(8).fill(1)],
   [...Array(16).fill(4)]
- ][chapter];
- if(chapter===7)create(8,80,floor-R[8]);
- if(chapter===9){create(9,95,floor-R[9]);create(8,265,floor-R[8])}
+ ][chapter]:worldDeck();
+ if(culture==='jp'&&chapter===7)create(8,80,floor-R[8]);
+ if(culture==='jp'&&chapter===9){create(9,95,floor-R[9]);create(8,265,floor-R[8])}
  // Distribuer les paires par petits lots, avec des pièces intermédiaires.
  deck=[];
  while(supplies.length){
@@ -428,6 +581,21 @@ function arrive(){
  order={kind,animal:order?(order.animal+1)%4:0,type,goal,
  zenUntil:0,count:0,wave:wave+1,duration,deadline:clock+850+duration,arrival:clock,
  completed:null,failed:false,thrown:false,hit:-1000}
+ if(kind==='vip')confetti(.63,.18)
+}
+let nextSpark=0,noiseBuffer;
+function confetti(seconds,volume){
+ if(!sound||!audioCtx||audioCtx.state!=='running')return;
+ const a=audioCtx,t=a.currentTime,g=a.createGain(),src=a.createBufferSource(),filter=a.createBiquadFilter();
+ if(!noiseBuffer){
+  noiseBuffer=a.createBuffer(1,a.sampleRate,a.sampleRate);
+  const channel=noiseBuffer.getChannelData(0);
+  for(let i=0;i<channel.length;i++)channel[i]=2*rand()-1
+ }
+ src.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=2300;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+seconds*.18);
+ g.gain.exponentialRampToValueAtTime(.0001,t+seconds);
+ src.connect(filter).connect(g).connect(a.destination);src.start(t,rand()*.22,seconds)
 }
 function angerHorn(){
  if(!sound||!audioCtx)return;
@@ -630,6 +798,70 @@ function guest(animal,x,jump,walk,happy){
  }else path('M-4 4Q-2 8 0 4Q2 8 4 4',null,ink,1.5);oval(0,2,1.7,1.2,ink);
  c.restore()
 }
+function stall(id,t){
+ const [a,b,h]=t.palette;
+ if(id==='jp'){
+ rect(15,86,129,69,4,'#92543a',ink,2);
+ for(let i=0;i<9;i++)line(24+14*i,95,24+14*i,149,'#af6845',9);
+ for(let j=0;j<7;j++)rect(10+j*20,84,20,21,5,j%2?'#e96150':'#ff8460',ink,1.5);
+ path('M7 91L17 78H140L151 91Z','#3d655d',ink,2.5);
+ for(let j=0;j<10;j++)line(20+j*13,80,16+j*13,88,'#7cb69a',2);
+ for(let lx of [27,133]){
+  line(lx,94,lx,131,ink,3);oval(lx,113,9,14,'#ff7055',ink,2);
+  for(let y of [106,113,120])line(lx-6,y,lx+6,y,'#ffbb6c',1.5);
+  rect(lx-5,97,10,4,1,ink,null);rect(lx-5,125,10,4,1,ink,null)
+ }
+ return}
+ rect(14,86,131,69,4,b,ink,2);
+ for(let i=0;i<9;i++)line(22+i*14,94,22+i*14,148,'#ffffff25',6);
+ rect(8,80,143,18,6,a,ink,2);
+ for(let x of [19,139])rect(x-4,93,8,56,3,h,ink,1.5);
+ if(id==='ma'){
+  for(let x=22;x<145;x+=15)for(let y=88;y<151;y+=15){c.save();c.translate(x,y);c.rotate(pi/4);rect(-5,-5,10,10,0,a,cream,1);c.restore()}
+  path('M44 145V118Q44 103 80 82Q115 103 115 118V145Z','#163e51',h,3);
+  for(let x of [30,130]){line(x,86,x,105,ink);oval(x,114,9,14,h,ink,2);line(x,103,x,125,cream,3);line(x-6,104,x+6,104,ink);line(x-6,125,x+6,125,ink)}
+ }else if(id==='fr'){
+  for(let i=0;i<10;i++)rect(9+i*14,80,14,24,5,i%2?cream:a,ink,1.5);
+  for(let x of [26,120,134])oval(x,129,6,18,h,ink,2,.28)
+ }else if(id==='us'||id==='kr'){
+  rect(13,84,133,10,5,b,h,2);for(let x of [26,131])rect(x-8,103,16,34,6,a,h,2);
+  if(id==='us'){for(let i=0;i<12;i++)rect(17+i*10,134,10,9,0,i%2?cream:ink,null)}
+  else for(let x of [25,131])for(let y of [111,121,131])line(x-4,y,x+4,y,cream,2);
+ }else if(id==='it'){
+  for(let i=0;i<9;i++)rect(10+i*15,80,15,20,4,[a,cream,b][i%3],ink,1);
+  path('M100 143V124A21 21 0 0 1 142 124V143Z',ink,h);
+  path('M109 138L108 120L116 128L123 112L133 138Z','#ff7734',gold,2)
+ }else if(id==='mx'){
+  for(let i=0;i<8;i++){let x=10+i*17,y=83+Math.sin(i*.45)*9;rect(x,y,17,18,4,[a,b,h][i%3],ink,1);star(x+8,y+9,5,cream)}
+  for(let x of [27,130]){line(x,140,x,111,'#8dc451',7);line(x-8,120,x+7,127,'#8dc451',6)}
+ }else if(id==='th'||id==='br'){
+  path('M6 101L28 79H129L153 101Z',h,ink,2);
+  for(let j=0;j<12;j++)line(29+j*9,82,16+j*11,99,'#c98f37',2);
+  if(id==='th')path('M4 123Q75 150 154 123L140 149H18Z',b,h,2);
+  else for(let x of [24,132]){line(x,142,x,110,'#ad723e',5);for(let j=-1;j<2;j++)oval(x+j*8,111,12,5,'#83cb55',ink,1,j*.7)}
+ }else{
+  for(let y=99;y<148;y+=11)for(let x=15;x<144;x+=26)rect(x,y,25,11,2,h,'#987450',1);
+  for(let x of [30,127])for(let j=0;j<3;j++){c.save();c.translate(x,98+9*j);path('M0 0L-16 18H16Z',a,ink,1);c.restore()}
+ }
+}
+function vipLight(x,elapsed){
+ const u=elapsed/2000;if(u>=1)return;
+ c.save();c.beginPath();c.rect(4,79,352,83);c.clip();c.globalAlpha=Math.min(1,(1-u)*3);
+ c.translate(x,80);path('M-8 0L-42 77H42L8 0Z','#fff388aa',null);
+ oval(0,73,41,7,'#fff5bf');for(let i=0;i<9;i++)star(Math.sin(i*17)*32,76-(i*33+elapsed/14)%75,3+i%3,'#fffdf3');c.restore()
+}
+function feverRain(){
+ c.save();const elapsed=5000-feverEnd+clock;
+ c.globalAlpha=.78;
+ for(let j=0;j<54;j++){
+  const y=(j*57+elapsed*(.19+j%5*.033))%387+112;
+  const x=23+j*127%306+Math.sin(j+clock/170)*8;
+  if(j%3)oval(x,y,2,4,j%2?'#ffbf14':'#fff',null,1,clock/130+j);
+  else star(x,y,4+Math.sin(j+clock/100)*2,'#ffb314')
+ }
+ c.restore()
+}
+
 function restaurant(){
  if(academy){
   const l=lessons[chapter],leftMoves=remaining();
@@ -649,23 +881,24 @@ function restaurant(){
  const walkIn=clamp((t-order.arrival)/850,0,1),out=clamp((dt-(order.failed?2700:910))/580,0,1);
  const x=184+210*((1-walkIn)**2+out*out),happy=dt>=0&&!order.failed;
  const jump=happy?13*Math.abs(Math.sin(pi*clamp(dt/850,0,1)*2)):0;
- rect(4,79,352,84,12,'#dbe9c0',ink,2);
+ rect(4,79,352,84,12,culture==='jp'?'#dbe9c0':theme.palette[2],ink,2);
  for(let i=0;i<5;i++)oval(223+i*28,146,18,8+i%2*3,'#b4d497');
  rect(6,151,348,11,4,'#e6bb82',null);
- rect(15,86,129,69,4,'#92543a',ink,2);
- for(let i=0;i<9;i++)line(24+14*i,95,24+14*i,149,'#af6845',9);
- for(let j=0;j<7;j++)rect(10+j*20,84,20,21,5,j%2?'#e96150':'#ff8460',ink,1.5);
- path('M7 91L17 78H140L151 91Z','#3d655d',ink,2.5);
- for(let j=0;j<10;j++)line(20+j*13,80,16+j*13,88,'#7cb69a',2);
- for(let lx of [27,133]){
-  line(lx,94,lx,131,ink,3);oval(lx,113,9,14,'#ff7055',ink,2);
-  for(let y of [106,113,120])line(lx-6,y,lx+6,y,'#ffbb6c',1.5);
-  rect(lx-5,97,10,4,1,ink,null);rect(lx-5,125,10,4,1,ink,null)
- }
- chef();rect(9,145,143,17,4,'#ce804c',ink,2);
+ stall(culture,theme);
+
+
+
+
+
+
+
+
+
+ chef();rect(9,145,143,17,4,culture==='jp'?'#ce804c':theme.palette[0],ink,2);
  rect(7,143,147,7,3,'#ffd595',ink,2);
- rect(54,149,52,13,3,'#385950',ink,1.5);label(order.kind==='vip'?'VIP':order.kind==='kind'?'GENTIL':'VAGUE '+order.wave,80,156,9,cream);
+ rect(54,149,52,13,3,theme.palette[1],ink,1.5);label(order.kind==='vip'?'VIP':order.kind==='kind'?'GENTIL':'VAGUE '+order.wave,80,156,9,cream);
  food(2,46,138,7);food(4,113,138,8);
+ if(order.kind==='vip')vipLight(x,t-order.arrival);
  guest(order.animal,x+(order.failed?2*Math.sin(t/19):0),jump,walkIn<1||out>0?Math.sin(t/64):0,happy);
  if(happy){
   for(let j=0;j<5;j++){
@@ -743,7 +976,7 @@ function merge(){
  let i=a.i+1,r=R[i],x=clamp((a.position.x+b.position.x)/2,left+r,right-r),y=Math.min(floor-r,(a.position.y+b.position.y)/2);
  remove(a);remove(b);let n=create(i,x,y);velocity(n,0,-1.7);clearNearby(a,b,n);
  combo();let pts=award(5*i*(i+1));onFusion(i);
- burst(x,y,i,pts);fx(i);if(i>=5)shake=5;if(i===10&&!academy)toast('★ Ramen Royal !')
+ burst(x,y,i,pts);fx(i);if(i>=5)shake=5;if(i===10&&!academy)toast('★ '+names[10]+' !')
  }
  if(waiting&&!order.failed&&order.completed!==null){if(academy){for(const b of objects)if(lessons[chapter].targets.some(([i])=>b.i===i))smoke.push({x:b.position.x,y:b.position.y,r:b.r,at:clock})}else serve()}
  pairs=[];objects=objects.filter(b=>!b.dead)
@@ -801,7 +1034,7 @@ async function overflow(){
  }finally{select.hidden=true}
 }
 function step(ms){
- clock+=ms;tickShop(ms);if(state!=='play')return;if(M)M.Engine.update(engine,ms);else offline(ms/16.667);merge();
+ clock+=ms;tickShop(ms);if(state!=='play')return;if(M)M.Engine.update(engine,ms);else offline(ms/16.667);merge(); if(fever()&&clock>=nextSpark){confetti(.105,.044);nextSpark=clock+85+(feverEnd-clock)*.048+rand()*35}
  for(let b of objects){
  if(academy&&order.completed!==null)break;
  let high=b.position.y-b.r<limit,still=Math.hypot(b.velocity.x,b.velocity.y)<.31&&Math.abs(b.angularVelocity)<.06;
@@ -849,7 +1082,7 @@ function counter(top){
 }
 function home(t){
  let lost=state==='over';
- for(let i=0;i<10;i++)rect(i*38-10,-22,38,53,16,i%2?'#ff8b76':cream,ink,2.5);
+ for(let i=0;i<10;i++)rect(i*38-10,-22,38,53,16,i%2?theme.palette[0]:cream,ink,2.5);
  rect(18,45,144,31,16,cream,ink,2);star(36,60,10);label('Record  '+best,99,61,14,ink,0,107);
  label(lost?'FIN DE PARTIE':'Sushi Merge:',180,115+Math.sin(t/530)*2,lost?30:47,'#ff8368',7,310);
  label(lost?score:'Kawaii Bento',180,161,lost?42:25,lost?gold:cream,5,280);
@@ -872,17 +1105,17 @@ function game(){
  c.save();c.beginPath();c.rect(0,163,360,360);c.clip();c.translate(viewLeft,viewTop);c.scale(viewScale,viewScale);
  c.save();c.translate((rand()-.5)*shake,(rand()-.5)*shake);
  const hot=fever();
- if(hot){c.shadowColor='#ffad00';c.shadowBlur=22}
+ if(hot){c.shadowColor='#ffad00';c.shadowBlur=26+16*Math.sin(clock/102)}
  rect(11,149,338,355,10,'#f0d7a5',null);
  for(let i=0;i<6;i++)rect(21+i*53,151,53,344,0,i%2?'#f7e4ba':'#fae9c5',null);
- c.globalAlpha=.22;food(10,180,330,49);label('RAMEN ROYAL',180,394,13);c.globalAlpha=1;
+ c.globalAlpha=.22;food(10,180,330,49);label(names[10].toUpperCase(),180,394,13,ink,0,196);c.globalAlpha=1;
  for(let x of [7,339]){
- rect(x,145,14,357,6,hot?'#ffcb13':'#ce844d');line(x+5,153,x+5,487,'#f7c37b',3);
+ rect(x,145,14,357,6,hot?(Math.sin(clock/102)>0?'#ffe451':'#ffb900'):'#ce844d');line(x+5,153,x+5,487,'#f7c37b',3);
  for(let y=170;y<480;y+=71)line(x+10,y,x+10,y+20,'#a85e3b',1.4)
  }
  rect(6,495,348,18,8,hot?'#ffd21c':'#da9050');line(15,500,345,500,'#ffd489',3);
  if(hot){
-  c.shadowBlur=0;
+  c.shadowBlur=0;rect(9,148,342,355,9,null,'rgba(255,244,138,'+(.6+.38*Math.sin(clock/102))+')',7);feverRain();
   for(let x of [14,346])for(let n=0;n<6;n++)star(x,173+n*57,5+Math.sin(clock/90+n)*2,'#fff9ac');
   label('FEVER ×2    '+((feverEnd-clock)/1000).toFixed(1)+' s',180,504,15,ink)
  }
@@ -913,6 +1146,6 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();pointer=null;if(document.hidden)audioCtx?.suspend();else if(sound)audioCtx?.resume()});
-soundUI();menus();requestAnimationFrame(frame);
+sprites=buildSprites();soundUI();menus();requestAnimationFrame(frame);
 if(sim)money.init();else {let booted=false;const boot=()=>{if(!booted&&window.CdvPurchase){booted=true;money.init()}};document.addEventListener('deviceready',()=>setTimeout(boot,100));window.addEventListener('load',()=>setTimeout(boot,500));setTimeout(()=>{if(!booted){booted=true;money.init()}},3500)}
 </script></body></html>
