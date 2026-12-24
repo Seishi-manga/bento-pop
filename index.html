@@ -11,9 +11,19 @@ button{color:inherit;font:inherit;font-size:4cqw;border: .65cqw solid #4A2E1B;bo
 button:active{transform:translateY(.8cqw);box-shadow:none}
 button:disabled{opacity:.65;cursor:default}
 [hidden]{display:none!important}
-#sound,#pause{position:absolute;top:3%;width:11%;aspect-ratio:1;border-radius:50%;padding:2cqw;right:4%}
-#pause{right:18%}
-#sound svg{width:100%;height:100%}
+#music,#sound,#pause{position:absolute;top:6.5%;width:10.4%;aspect-ratio:1;border-radius:50%;padding:1.75cqw;right:2.4%;display:grid;place-items:center;box-shadow:0 .7cqw #4a2e1b}
+#music{right:14.5%;background:#ffe5a2}
+#music svg,#sound svg{width:100%;height:100%}
+#music[aria-pressed=false],#sound[aria-pressed=false]{background:#f6ddd1}
+#music[aria-pressed=false]:after,#sound[aria-pressed=false]:after{content:'';position:absolute;width:82%;height:.85cqw;background:#b72f28;transform:rotate(-45deg);border-radius:1cqw}
+#music.empty:after{content:'+';background:#ffdf72;color:#4a2e1b;transform:none;width:4cqw;height:4cqw;border-radius:50%;right:-1cqw;bottom:0;line-height:3.7cqw;font-size:4cqw}
+#music.empty{background:#ffefb9}
+#pause{top:7.1%;right:3.2%;width:25%;aspect-ratio:auto;height:4.25%;border-radius:5cqw;font-size:3.6cqw;padding:0}
+#pause:not([hidden])~#music,#pause:not([hidden])~#sound{top:.9%}
+#pause:not([hidden])~#music{right:17%}
+#pause:not([hidden])~#sound{right:4%}
+
+
 #powers{position:absolute;inset:auto 2.5% 2.3%;display:flex;gap:2%}
 #powers button{flex:1;min-width:0;font-size:3.65cqw;padding:1.55cqw 0;background:#c4e79a;white-space:pre-line}
 #powers button+button{background:#ffcb98}
@@ -70,7 +80,7 @@ article button{margin:2cqw;width:90%}
 .card strong{display:block;color:#935019;margin:3cqw 0;font-size:3.4cqw}
 .card button{display:block;width:94%;margin:2cqw auto}
 .card .link{margin:3.5cqw auto 0}
-#world{position:absolute;top:7%;left:47%;width:36%;height:5%;background:#ffdf80;font-size:3.75cqw;padding:0;box-shadow:0 .7cqw #4a2e1b}
+#world{position:absolute;top:7%;left:41%;width:31%;height:5%;background:#ffdf80;font-size:3.75cqw;padding:0;box-shadow:0 .7cqw #4a2e1b}
 .world{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw}
 .world button{padding:1cqw;font-size:4cqw;border-radius:4cqw;background:#fff9ed;box-shadow:0 .7cqw #4a2e1b}
 .world button[aria-pressed=true]{background:#c9ecad}
@@ -147,8 +157,10 @@ article button{margin:2cqw;width:90%}
 <main>
 <canvas id="board" aria-label="World Bento Merge: Kawaii Chef. Glisse pour viser, relâche pour jouer. Flèches et espace au clavier."></canvas>
 <button id="privacy" hidden style="position:absolute;top:7%;left:49%;font-size:3cqw" class="link">Confidentialité</button>
-<button id="pause" hidden aria-label="Pause">Ⅱ</button>
-<button id="sound" aria-label="Son"><svg viewBox="0 0 24 24" fill="#4a2e1b"><path d="M1 8H6L13 2V22L6 16H1Z"/><path id="waves" stroke="#4a2e1b" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+<button id="pause" hidden aria-label="Pause">Ⅱ Pause</button>
+<button id="music" aria-label="Musique"><svg viewBox="0 0 24 24" fill="#4a2e1b" aria-hidden="true"><path d="M7 4L21 1V16A4 3.5 0 1 1 18 12.6V7L10 9V19A4 3.5 0 1 1 7 15.6Z"/></svg></button>
+<input hidden id="musicFile" type="file" accept=".wav,audio/wav">
+<button id="sound" aria-label="Effets et voix"><svg viewBox="0 0 24 24" fill="#4a2e1b"><path d="M1 8H6L13 2V22L6 16H1Z"/><path d="M16 8Q20 12 16 16M19 4Q26 12 19 20" id="waves" stroke="#4a2e1b" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg></button>
 <div id="powers" hidden><button id="shake">Secouer
 le Bento<small></small></button><button id="sticks">Baguettes
 Magiques<small></small></button><button id="tea">Thé Zen
@@ -318,33 +330,264 @@ function food(i,x,y,r,a=0,bounce=0){
 
 const read=(k,d=0)=>{try{return Number(localStorage.getItem('bp.'+k)??d)||0}catch{return d}},
 save=(k,v)=>{try{localStorage.setItem('bp.'+k,String(+v))}catch{}};
-let state='home',score=0,best=read('best'),sound=!!read('sound',1),audioCtx,
+let state='home',score=0,best=read('best'),
 clock=0,next=0,current=0,aim=180,ready=0,shake=0,pointer=null,particles=[],objects=[],pairs=[],engine,M,
 rescued=false,free=[true,true,true],cool=[0,0,0],busy=false,toastTimer,dialogResolve;
 function toast(t){clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
-function unlock(){if(!sound||!window.AudioContext)return;if(!audioCtx){audioCtx=new AudioContext();decodeClips()}if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}
-function soundUI(){$('waves').setAttribute('d',sound?'M16 8Q20 12 16 16M19 4Q26 12 19 20':'M16 9L22 15M22 9L16 15');$('sound').setAttribute('aria-pressed',sound)}
-$('sound').onclick=()=>{sound=!sound;save('sound',sound);soundUI();if(sound){unlock();fx()}else audioCtx?.suspend()};
-// Bruitages non musicaux, bulle, éclat et souffle de fin.
-// Pistes WAV facultatives incorporées au moment de la préparation du fichier.
-const clips=['__KOTO__','__FIN__'],buffers=[];
-function decodeClips(){
- clips.forEach((v,j)=>{if(v.startsWith('_'))return;
- const bytes=Uint8Array.from(atob(v),x=>x.charCodeAt(0));
- audioCtx.decodeAudioData(bytes.buffer).then(b=>buffers[j]=b).catch(()=>{})})
-}
-function fx(level=0){
- let a=audioCtx;if(!sound||!a)return;
- let clip=buffers[level<0?1:0];
- if(level&&clip){let src=a.createBufferSource(),gain=a.createGain();src.buffer=clip;
- gain.gain.value=.5;src.connect(gain).connect(a.destination);
- if(level<0)src.start();else{let len=clip.duration/10;gain.gain.setTargetAtTime(0,a.currentTime+len*.85,.025);src.start(0,(level-1)*len,len)}return}
- let t=a.currentTime,g=a.createGain(),o=a.createOscillator(),dur=level<0?.58:fever()?.084:.145;
- let freq=level<0?175:level?390+level*80:460;
- o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(level<0?32:level?freq*2.7:90,t+dur);
- g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.11,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- o.connect(g).connect(a.destination);o.start();o.stop(t+dur)
-}
+// Une seule horloge Web Audio. Les entrées sont dans l'ordre des destinations.
+// Boucles originales Sound, prises dans un WAV local de 102,3 s. Aucun appel réseau.
+const kitchens={
+ jp:['Japon','i ra sha i','ya ta','koto · Yo',0,10.1],
+ ma:['Maroc','mar ha ba','wa hu','oud · Hijaz',10.1,20.2],
+ fr:['France','bon jur','wu hu','accordéon · musette',20.2,31.6],
+ us:['USA','he lo','wu hu','synthé rétro',31.6,41.7],
+ it:['Italie','cha o','bra vo','mandoline',41.7,51.8],
+ mx:['Mexique','o la','bra vo','guitare mariachi',51.8,61.9],
+ kr:['Corée','an nyoŋ','a sa','gayageum',61.9,72],
+ th:['Thaïlande','sa wat di','ye','ranat',72,82.1],
+ lb:['Liban','mar ha ba','ya la','qanun',82.1,92.2],
+ br:['Brésil','o la','e ba','bossa nova',92.2,102.3]
+};
+const vowels={a:[870,1420,2840],e:[575,2030,2870],i:[340,2440,3200],o:[515,900,2530],u:[360,820,2400],m:[285,970,2050]};
+const CulturalAudioEngine={
+ ctx:null,music:!!read('music',1),effects:!!read('effects',read('sound',1)),
+ bpm:95,buffer:null,loop:null,selected:null,noise:null,restoring:false,restored:false,
+ combo:0,lastMerge:-Infinity,beatAt:0,lastTime:0,nextWarning:0,activeEvent:null,
+ init(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC||document.hidden)return;
+  if(!this.ctx){
+   try{
+    const a=this.ctx=new AC(),limit=a.createDynamicsCompressor();
+    limit.threshold.value=-14;limit.ratio.value=5;limit.attack.value=.004;limit.release.value=.15;
+    limit.connect(a.destination);
+    this.fx=a.createGain();this.bgm=a.createGain();this.fx.connect(limit);this.bgm.connect(limit);
+    this.fx.gain.value=this.effects?.79:0;this.bgm.gain.value=this.music?.32:0;
+    this.noise=a.createBuffer(1,a.sampleRate,a.sampleRate);
+    const samples=this.noise.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+   }catch{this.ctx=null;return}
+  }
+  if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
+  if(!this.restored&&!this.restoring)this.loading=this.restore();
+ },
+ // Le stockage hors ligne est séparé des sauvegardes des joueurs.
+ async bank(bytes){
+  if(!window.indexedDB)throw Error('IndexedDB');
+  const db=await new Promise((ok,no)=>{
+   const q=indexedDB.open('bento-soundtrack',1);
+   q.onupgradeneeded=()=>q.result.createObjectStore('audio');
+   q.onsuccess=()=>ok(q.result);q.onerror=q.onblocked=()=>no(Error('Stockage audio'))
+  });
+  try{return await new Promise((ok,no)=>{
+   const tx=db.transaction('audio',bytes?'readwrite':'readonly'),store=tx.objectStore('audio');
+   const request=bytes?store.put(bytes,'world95'):store.get('world95');
+   tx.oncomplete=()=>ok(request.result);tx.onabort=tx.onerror=()=>no(Error('Stockage audio'))
+  })}finally{db.close()}
+ },
+ async restore(){
+  this.restoring=true;
+  try{const bytes=await this.bank();if(bytes&&!this.buffer)await this.install(bytes,false)}
+  catch{}finally{this.restored=true;this.restoring=false;this.controls()}
+ },
+ async install(bytes,remember=true){
+  if(!this.ctx||!bytes||bytes.byteLength>48*1024*1024||String.fromCharCode(...new Uint8Array(bytes,8,4))!=='WAVE')throw Error('Format audio');
+  const decoded=await this.ctx.decodeAudioData(bytes.slice(0));
+  if(Math.abs(decoded.duration-102.3)>.12)throw Error('Durée');
+  if(!remember&&this.buffer)return;
+  this.buffer=decoded;this.selected=null;
+  if(remember){this.music=true;save('music',1)}
+  this.controls();this.switchTrack();
+  if(remember)try{await this.bank(bytes);toast('10 ambiances chargées sur cet appareil')}catch{toast('Musique disponible pour cette session')}
+ },
+ switchTrack(){
+  if(!this.buffer||!this.music||!this.ctx||this.selected===culture)return;
+  const a=this.ctx,t=a.currentTime,profile=kitchens[culture];
+  if(this.loop){
+   this.loop.mix.gain.setTargetAtTime(0,t,.04);this.loop.src.stop(t+.24)
+  }
+  const src=a.createBufferSource(),mix=a.createGain();
+  src.buffer=this.buffer;src.loop=true;src.loopStart=profile[4];src.loopEnd=Math.min(profile[5],this.buffer.duration);
+  src.playbackRate.value=this.bpm/95;
+  src.connect(mix).connect(this.bgm);mix.gain.value=0;mix.gain.setTargetAtTime(1,t,.055);
+  src.start(t,src.loopStart);src.onended=()=>{src.disconnect();mix.disconnect()};
+  this.loop={src,mix};this.selected=culture
+ },
+ controls(){
+  const enabled=this.music&&!!this.buffer;
+  for(const [id,title,on] of [['sound','Effets et voix',this.effects],['music','Musique',enabled]]){
+   const b=$(id);b.setAttribute('aria-pressed',String(on));
+   b.title=title+' · '+(on?'activés':'désactivés');
+   if(id==='music')b.title=this.buffer?'Musique · '+kitchens[culture][3]+(on?' · activée':' · désactivée'):'Musique · importer la bande-son WAV';
+   b.setAttribute('aria-label',b.title)
+  }
+  $('music').classList.toggle('empty',!this.buffer)
+ },
+ async toggle(which){
+  this.init();if(!this.ctx)return toast('Web Audio indisponible');
+  if(which==='music'&&this.restoring)await this.loading;
+  if(which==='music'&&!this.buffer){
+   guard(async()=>{
+    if(await modal('Musique des 10 cuisines\nAucune bande-son installée. Importe le WAV World Bento Merge de 102,3 s pour activer les boucles. Le fichier reste sur cet appareil.','Choisir le WAV','Retour'))$('musicFile').click()
+   });return
+  }
+  this[which]=!this[which];save(which,this[which]);this.controls();
+  if(which==='effects'){
+   this.fx.gain.setTargetAtTime(this.effects?.79:0,this.ctx.currentTime,.009);
+   if(this.effects)this.drop()
+  }else if(this.music)this.switchTrack();
+  else if(this.loop){const {src,mix}=this.loop;mix.gain.setTargetAtTime(0,this.ctx.currentTime,.02);src.stop(this.ctx.currentTime+.12);this.loop=null;this.selected=null}
+ },
+ // Un événement sonore se termine tout seul, même si le jeu change d'écran.
+ play(node,at,length,volume,attack=.005){
+  const g=this.ctx.createGain();g.gain.setValueAtTime(.00001,at);
+  g.gain.linearRampToValueAtTime(volume,at+attack);g.gain.exponentialRampToValueAtTime(.00001,at+length);
+  node.connect(g).connect(this.fx);return g
+ },
+ sweep(from,to,seconds,volume,delay=0,shape='sine',attack=.005){
+  if(!this.effects||!this.ctx)return;
+  const a=this.ctx,t=a.currentTime+delay,o=a.createOscillator();o.type=shape;
+  o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+seconds*.86);
+  const g=this.play(o,t,seconds,volume,attack);
+  o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+seconds)
+ },
+ hiss(hz,q,dur,vol,delay=0,endHz=hz,attack=.004){
+  if(!this.effects||!this.ctx)return;
+  const a=this.ctx,t=a.currentTime+delay,src=a.createBufferSource(),f=a.createBiquadFilter();
+  src.buffer=this.noise;src.loop=true;f.type='bandpass';f.Q.value=q;
+  f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(endHz,t+dur);
+  src.connect(f);const g=this.play(f,t,dur,vol,attack);
+  src.onended=()=>{src.disconnect();f.disconnect();g.disconnect()};
+  src.start(t,Math.random()*.7);src.stop(t+dur)
+ },
+ drop(){
+  this.hiss(2700,1.3,.053,.34);this.sweep(620,144,.092,.23,0,'triangle');
+  this.hiss(670,3,.12,.43,.01,355);
+  if(['kr','mx','th','br','us'].includes(culture))this.hiss(4300,.68,.26,.073,.04,6600)
+ },
+ ding(){
+  const now=clock;
+  this.combo=now-this.lastMerge<3000?Math.min(9,this.combo+1):0;this.lastMerge=now;
+  const partial=1460+this.combo*128;
+  this.hiss(4200,2,.04,.16);this.sweep(985,981,.49,.108);
+  this.sweep(2610,2590,.24,.033);this.sweep(partial,partial*.997,.56,.075,.074,'sine',.009)
+ },
+ impact(){this.hiss(980,.66,.82,.22,0,3500,.058);this.sweep(165,33,.63,.31)},
+ bubble(){
+  this.sweep(136,554,.17,.22,0,'sine',.045);this.hiss(590,3,.19,.15,0,1160);
+  this.sweep(94,366,.24,.22,.115,'sine',.06)
+ },
+ press(){
+  this.hiss(315,4,.79,.53,0,90,.105);this.sweep(114,52,.65,.085,0,'sawtooth',.09);
+  this.sweep(610,764,.43,.061,.17,'sine',.073)
+ },
+ heart(){
+  this.sweep(105,44,.143,.26,0,'sine',.012);this.sweep(89,39,.154,.17,.132,'sine',.014)
+ },
+ // Voix stylisées. Une source glottique traverse trois résonateurs par syllabe.
+ syllable(token,delay,pitch,end,len,angry){
+  const a=this.ctx,at=a.currentTime+delay,first=token[0];
+  const vowel=[...token].find(ch=>vowels[ch]&&ch!=='m')||'m';
+  const consonant=first!==vowel;
+  if('shjc'.includes(first))this.hiss(first==='s'?6000:3500,.9,.085,.16,delay,4200);
+  if('tbdr'.includes(first))this.hiss(1800,1.3,.04,.17,delay,920);
+  const t=at+(consonant?.026:0),o=a.createOscillator(),gain=a.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(pitch,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
+  const filters=vowels[vowel].map((freq,j)=>{
+   const f=a.createBiquadFilter(),amp=a.createGain();f.type='bandpass';f.Q.value=[4,6,8][j];
+   const target=freq*(angry?.8:1.13);
+   f.frequency.setValueAtTime(consonant?vowels.m[j]:target,t);f.frequency.linearRampToValueAtTime(target,t+.035);
+   if(token.endsWith('n')||token.endsWith('ŋ')||angry)f.frequency.linearRampToValueAtTime(vowels.m[j],t+len);
+   amp.gain.value=[1,.72,.44][j];o.connect(f).connect(amp).connect(gain);return [f,amp]
+  });
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(angry?.42:.34,t+.017);
+  gain.gain.linearRampToValueAtTime(.27,t+len*.71);gain.gain.linearRampToValueAtTime(0,t+len);
+  gain.connect(this.fx);o.onended=()=>{o.disconnect();gain.disconnect();for(const pair of filters)for(const n of pair)n.disconnect()};
+  o.start(t);o.stop(t+len)
+ },
+ voice(kind){
+  if(!this.ctx||!this.effects||document.hidden)return;
+  if(kind==='angry'){
+   this.syllable('hm',0,166,81,.215,true);this.hiss(1400,.7,.14,.27,.15,470);return
+  }
+  const happy=kind==='happy',words=kitchens[culture][happy?2:1].split(' ');
+  let offset=happy?.138:.08;
+  const base=(happy?386:312)+15*(order?.animal||0);
+  words.forEach((unit,i)=>{
+   const last=i===words.length-1,duration=last?.187:.108;
+   const start=base*(1+.09*Math.sin(i*3+.4)),finish=base*(last?(happy?1.32:1.17):.94);
+   this.syllable(unit,offset,start,finish,duration,false);offset+=duration+.024
+  })
+ },
+ enter(){
+  this.init();this.lastMerge=-Infinity;this.combo=0;this.bpm=95;this.activeEvent=null;
+  this.beatAt=0;this.lastTime=0
+ },
+ update(){
+  const a=this.ctx;if(!a||document.hidden||a.state!=='running')return;
+  const t=a.currentTime;if(t-this.lastTime<.026)return;
+  const dt=Math.min(.09,t-this.lastTime);this.lastTime=t;
+  const playing=state==='play'&&!dialogResolve&&!busy;
+  const urgent=playing&&!academy&&order?.completed===null&&!zenActive()&&order.deadline-clock<4000;
+  const tension=playing&&(fever()||!!crisis||urgent);
+  const target=tension?135:95;
+  this.bpm=clamp(this.bpm+clamp(target-this.bpm,-dt*14,dt*22),95,135);
+  if(this.music&&this.buffer){
+   if(this.selected!==culture)this.switchTrack();
+   this.loop.src.playbackRate.setTargetAtTime(this.bpm/95,t,.055);
+   this.bgm.gain.setTargetAtTime(dialogResolve||busy?0:playing?.32:.17,t,.08)
+  }
+  if(!playing){this.beatAt=0;return}
+  if(tension&&t>=this.beatAt){this.heart();this.beatAt=t+60/this.bpm}
+  if(!tension)this.beatAt=0;
+  if(this.activeEvent!==crisis){this.activeEvent=crisis;this.nextWarning=0}
+  if(crisis&&t>=this.nextWarning){
+   if(crisis.kind===0)this.press();
+   if(crisis.kind===1&&crisis.target&&!crisis.target.dead)this.bubble();
+   this.nextWarning=t+(crisis.kind===0?2.45:1.66)
+  }
+ },
+ visibility(){
+  if(!this.ctx)return;
+  if(document.hidden)this.ctx.suspend().catch(()=>{});
+  else this.ctx.resume().catch(()=>{})
+ }
+};
+const audioEngine=CulturalAudioEngine;
+document.addEventListener('pointerdown',()=>audioEngine.init(),{capture:true,passive:true});
+document.addEventListener('keydown',()=>audioEngine.init(),true);
+$('sound').onclick=()=>audioEngine.toggle('effects');
+$('music').onclick=()=>audioEngine.toggle('music');
+$('musicFile').onchange=async e=>{
+ const input=e.target,file=input.files?.[0];if(!file)return;input.value='';
+ try{
+  if(file.size>48*1024*1024)throw Error('Taille');
+  await audioEngine.install(await file.arrayBuffer())
+ }catch{toast('Choisis la bande-son WAV de 102,3 secondes')}
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function modal(msg,yes,no='',delay=0){
  pointer=null;$('shade').hidden=false;$('msg').textContent=msg;$('no').hidden=!no;$('no').textContent=no;
  let b=$('yes');b.disabled=!!delay;b.textContent=delay?delay+' s':yes;
@@ -437,7 +680,7 @@ const fever=()=>clock<feverEnd-1e-6;
 function combo(){
  if(fever())return;
  chain=chain.filter(t=>clock-t<3000-1e-6);chain.push(clock);
- if(chain.length===3){countTask('fever');feverEnd=clock+5000;nextSpark=clock;chain=[];shake=Math.max(4,shake)}
+ if(chain.length===3){countTask('fever');feverEnd=clock+5000;chain=[];shake=Math.max(4,shake)}
 }
 // Académie : chaque objectif est [niveau produit par fusion, quantité].
 // Les grandes pièces de départ sont posées dans le bento, jamais tirées en haut.
@@ -614,7 +857,7 @@ function paywall(j,campaign){
 function selectTheme(id){
  const t=CULTURES[id];if(!t||!['home','over'].includes(state))return;
  culture=id;theme=t;names=t.items;colors=t.colors;dishNames=id==='jp'?japanNames:names;
- lessons=t.recipes;sprites=buildSprites();save('world',codes.indexOf(id));menus()
+ lessons=t.recipes;sprites=buildSprites();save('world',codes.indexOf(id));menus();audioEngine.controls();audioEngine.switchTrack()
 }
 function world(){
  const grid=$('entries');grid.replaceChildren();$('catalog').hidden=false;$('catalog').scrollTop=0;
@@ -805,7 +1048,7 @@ function countTask(key){
 function claim(day,key){
  const w=wallet(),d=w.daily,t=d.tasks.find(t=>t[0]===key);
  if(d.day===day&&t&&!d.taken[key]&&d.count[key]>=t[2]){
-  d.taken[key]=true;w.coins+=300;persist(w);fx(2);toast('+300 pièces')
+  d.taken[key]=true;w.coins+=300;persist(w);audioEngine.bubble();toast('+300 pièces')
  }
  dashboard()
 }
@@ -813,7 +1056,7 @@ const priceAt=n=>200+100*n+50*n*n;
 function improve(i,from){
  const w=wallet(),price=priceAt(from);
  if(w.levels[i]!==from||from>=10||w.coins<price)return;
- w.coins-=price;w.levels[i]++;persist(w);fx(3);dashboard();shop()
+ w.coins-=price;w.levels[i]++;persist(w);audioEngine.impact();dashboard();shop()
 }
 function shop(){
  const w=wallet(),list=$('entries');list.replaceChildren();$('catalog').hidden=false;
@@ -868,13 +1111,13 @@ function promote(){
  countTask('served');if(order.kind==='vip')countTask('vip');
  if(tier===3||served<waves[tier+1][0])return;
  tier++;promotion=clock;if(tier===2)countTask('stage');
- // Impact de promotion : souffle de foule et percussion grave sans mélodie.
- confetti(.89,.22);
- if(!sound||audioCtx?.state!=='running')return;
- const a=audioCtx,t=a.currentTime,o=a.createOscillator(),gain=a.createGain();
- o.frequency.setValueAtTime(165,t);o.frequency.exponentialRampToValueAtTime(33,t+.32);
- gain.gain.setValueAtTime(.32,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.72);
- o.connect(gain).connect(a.destination);o.start();o.stop(t+.75)
+ audioEngine.impact()
+
+
+
+
+
+
 }
 function walls(inset){
  left=21+inset;right=339-inset;
@@ -896,7 +1139,7 @@ function startCrisis(kind=Math.floor(rand()*4)){
  crisis={kind,at:clock,target:null};
  if(kind===3)royals=2;
  if(kind===2)ready=clock;
- confetti(.33,.10)
+ audioEngine.hiss(920,1,.34,.19,0,2950)
 }
 function tickCrisis(){
  if(academy)return;
@@ -1005,31 +1248,31 @@ function arrive(){
  order={kind,animal:order?(order.animal+1)%4:0,type,goal,
  zenUntil:0,count:0,wave:wave+1,duration,deadline:clock+850+duration,arrival:clock,
  completed:null,failed:false,thrown:false,hit:-1000}
- if(kind==='vip')confetti(.63,.18)
+ if(!academy)audioEngine.voice('hello');if(kind==='vip')audioEngine.hiss(2500,1,.62,.16,0,5200)
 }
-let nextSpark=0,noiseBuffer;
-function confetti(seconds,volume){
- if(!sound||!audioCtx||audioCtx.state!=='running')return;
- const a=audioCtx,t=a.currentTime,g=a.createGain(),src=a.createBufferSource(),filter=a.createBiquadFilter();
- if(!noiseBuffer){
-  noiseBuffer=a.createBuffer(1,a.sampleRate,a.sampleRate);
-  const channel=noiseBuffer.getChannelData(0);
-  for(let i=0;i<channel.length;i++)channel[i]=2*rand()-1
- }
- src.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=2300;
- g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+seconds*.18);
- g.gain.exponentialRampToValueAtTime(.0001,t+seconds);
- src.connect(filter).connect(g).connect(a.destination);src.start(t,rand()*.22,seconds)
-}
-function angerHorn(){
- if(!sound||!audioCtx)return;
- const a=audioCtx,t=a.currentTime,o=a.createOscillator(),g=a.createGain(),filter=a.createBiquadFilter();
- o.type='sawtooth';filter.type='lowpass';filter.frequency.value=590;
- o.frequency.setValueAtTime(158,t);o.frequency.exponentialRampToValueAtTime(84,t+.43);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.17,t+.022);
- g.gain.setValueAtTime(.15,t+.29);g.gain.exponentialRampToValueAtTime(.0001,t+.48);
- o.connect(filter).connect(g).connect(a.destination);o.start(t);o.stop(t+.5)
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function bone(x,y,r,angle){
  c.save();c.translate(x,y);c.rotate(angle);c.scale(r/26,r/26);
  oval(0,0,25,25,'#776284',ink,2.4);
@@ -1086,7 +1329,7 @@ function tickShop(ms=0){
   order.deadline+=Math.max(0,Math.min(order.zenUntil,clock)-from)
  }
  if(!academy&&order.completed===null&&clock>=order.deadline){
-  order.failed=true;order.completed=clock;order.target=65+rand()*230;angerHorn()
+  order.failed=true;order.completed=clock;order.target=65+rand()*230;audioEngine.voice('angry')
  }
  if(order.failed&&!order.thrown&&clock-order.completed>=2500)throwBone();
  if(order.completed!==null&&clock-order.completed>=(order.failed?3280:1490)){
@@ -1107,14 +1350,14 @@ function onFusion(type){
   const targets=lessons[chapter].targets;
   targets.forEach(([i,n],j)=>{if(type===i)progress[j]=Math.min(n,progress[j]+1)});
   if(targets.every(([,n],j)=>progress[j]>=n)){
-   order.completed=clock;order.bonus=award(500);shake=5
+   order.completed=clock;audioEngine.voice('happy');order.bonus=award(500);shake=5
   }
   return
  }
  if(order.completed!==null||type!==order.type)return;
  order.count++;order.hit=clock;
  if(order.count===order.goal){
-  order.completed=clock;served++;order.bonus=award(order.kind==='vip'?2000:500);promote();shake=Math.max(shake,5)
+  order.completed=clock;audioEngine.voice('happy');served++;order.bonus=award(order.kind==='vip'?2000:500);promote();shake=Math.max(shake,5)
  }
 }
 // Fin du lot de collisions : inclure aussi les créations simultanées.
@@ -1367,7 +1610,7 @@ function roll(){
 }
 function start(isAcademy=false,level=0,ticket=null){
  if(busy||dialogResolve)return;if(isAcademy&&gated(level))return paywall(level,true);if(!isAcademy&&trial()&&ticket!==singleGame)return askRush();
- if(busy||dialogResolve||isAcademy&&level>0&&!starsAt(level-1))return;academy=isAcademy;chapter=level;unlock();M=window.Matter;objects=[];particles=[];pairs=[];
+ if(busy||dialogResolve||isAcademy&&level>0&&!starsAt(level-1))return;academy=isAcademy;chapter=level;audioEngine.enter();M=window.Matter;objects=[];particles=[];pairs=[];
  left=21;right=339;crisis=null;backAt=null;royals=tier=0;promotion=-5000;payout=null;runLevels=wallet().levels.slice();
  if(M){
  engine=M.Engine.create({enableSleeping:true,positionIterations:10,velocityIterations:7});engine.gravity.y=1.36;
@@ -1383,7 +1626,7 @@ function contact(a,b){if(!a.mold&&!b.mold&&a.i!==undefined&&a.i===b.i&&a.i<10)pa
 function drop(){
  if(state!=='play'||busy||dialogResolve||clock+1e-6<ready||(academy&&(remaining()<=0||order.completed!==null)))return;
  if(academy){used++;settled=0;lastActivity=clock}
- unlock();chefAt=clock;let b=create(current,aim,spawn);velocity(b,0,1.3);fx();current=next;next=roll();ready=clock+(rushHour()?0:350);move(aim)
+ chefAt=clock;let b=create(current,aim,spawn);velocity(b,0,1.3);audioEngine.drop();current=next;next=roll();ready=clock+(rushHour()?0:350);move(aim)
 }
 function move(x){let r=R[current];aim=clamp(x,left+r+1,right-r-1)}
 function track(e){let box=canvas.getBoundingClientRect();move(((e.clientX-box.left)*360/box.width-viewLeft)/viewScale)}
@@ -1403,7 +1646,7 @@ function merge(){
  let i=a.i+1,r=R[i],x=clamp((a.position.x+b.position.x)/2,left+r,right-r),y=Math.min(floor-r,(a.position.y+b.position.y)/2);
  remove(a);remove(b);let n=create(i,x,y);velocity(n,0,-1.7);clearNearby(a,b,n);
  combo();let pts=award(5*i*(i+1),true);onFusion(i);
- burst(x,y,i,pts);fx(i);if(i>=5)shake=5;if(i===10&&!academy)toast('★ '+names[10]+' !')
+ burst(x,y,i,pts);audioEngine.ding();if(i>=5)shake=5;if(i===10&&!academy)toast('★ '+names[10]+' !')
  }
  if(waiting&&!order.failed&&order.completed!==null){if(academy){for(const b of objects)if(lessons[chapter].targets.some(([i])=>b.i===i))smoke.push({x:b.position.x,y:b.position.y,r:b.r,at:clock})}else serve()}
  pairs=[];objects=objects.filter(b=>!b.dead)
@@ -1427,7 +1670,7 @@ function offline(dt){
  }}
 }
 function end(){
- settle();state='over';pointer=null;fx(-1);menus();let count=read('losses')+1;save('losses',count);
+ settle();state='over';pointer=null;audioEngine.sweep(193,36,.57,.17,0,'triangle');menus();let count=read('losses')+1;save('losses',count);
  if(count%3===0&&!money.vip)guard(()=>money.showInterstitialAd())
 }
 function rescue(mode){
@@ -1436,7 +1679,7 @@ function rescue(mode){
  for(const b of targets){remove(b);burst(b.position.x,b.position.y,2,0)}
  objects=objects.filter(b=>!b.dead);pairs=[];
  for(const b of objects)b.danger=0;
- rescued=true;acc=0;last=performance.now();shake=4;fx();state='play'
+ rescued=true;acc=0;last=performance.now();shake=4;audioEngine.bubble();state='play'
 }
 async function overflow(){
  if(rescued){end();return}
@@ -1461,7 +1704,7 @@ async function overflow(){
  }finally{select.hidden=true}
 }
 function step(ms){
- clock+=ms;tickCrisis();tickShop(ms);if(state!=='play')return;tickDemo();if(M)M.Engine.update(engine,ms);else offline(ms/16.667);merge(); if(fever()&&clock>=nextSpark){confetti(.105,.044);nextSpark=clock+85+(feverEnd-clock)*.048+rand()*35}
+ clock+=ms;tickCrisis();tickShop(ms);if(state!=='play')return;tickDemo();if(M)M.Engine.update(engine,ms);else offline(ms/16.667);merge();
  for(let b of objects){
  if(academy&&order.completed!==null)break;
  let high=b.position.y-b.r<limit,still=Math.hypot(b.velocity.x,b.velocity.y)<.31&&Math.abs(b.angularVelocity)<.06;
@@ -1492,7 +1735,7 @@ function power(j){if(state!=='play'||clock<cool[j]||academy&&(remaining()===0||o
  if(j===2){teaTime();toast('Patience gelée pendant 10 s')}
  else if(j===1){for(let b of objects)if(removable(b)){remove(b);burst(b.position.x,b.position.y,b.i,0)}objects=objects.filter(b=>!b.dead)}
  else{shake=8;for(let b of objects){b.danger=0;velocity(b,rand()*12-6,-3-rand()*6)}}
- fx()
+ if(j===0)audioEngine.impact();else if(j===1)audioEngine.drop();else audioEngine.bubble()
  })}
 $('shake').onclick=()=>power(0);$('sticks').onclick=()=>power(1);$('tea').onclick=()=>power(2);
 
@@ -1510,7 +1753,7 @@ function counter(top){
 function home(t){
  let lost=state==='over';
  for(let i=0;i<10;i++)rect(i*38-10,-22,38,53,16,i%2?theme.palette[0]:cream,ink,2.5);
- rect(18,45,144,31,16,cream,ink,2);star(36,60,10);label('Record  '+best,99,61,14,ink,0,107);
+ rect(9,45,131,31,16,cream,ink,2);star(24,60,9);label('Record  '+best,83,61,14,ink,0,98);
  label(lost?'FIN DE PARTIE':'World Bento Merge',180,102+Math.sin(t/530)*2,lost?22:31,'#ff8368',5,312);
  if(lost){label(score+' pts · +'+(payout?.amount||0)*(payout?.doubled?2:1)+' pièces',180,124,16,ink);if($('double').hidden)label(academy?'Recette '+(chapter+1):served+' commandes',180,156,15,green)}else{
  label('Kawaii Chef',180,138,22,cream,4);
@@ -1570,9 +1813,9 @@ function frame(t){
  acc+=dt;while(acc>=1000/120&&state==='play'){step(1000/120);acc-=1000/120}
  }
  c.lineJoin=c.lineCap='round';background();if(!paper){paper=document.createElement('canvas');paper.width=1080;paper.height=1920;paper.getContext('2d').drawImage(canvas,0,0)}if(state==='play'||state==='rescue'||state==='moves'||state==='passed')game();else home(t);
- requestAnimationFrame(frame)
+ audioEngine.update();requestAnimationFrame(frame)
 }
-document.addEventListener('visibilitychange',()=>{last=performance.now();pointer=null;if(document.hidden)audioCtx?.suspend();else if(sound)audioCtx?.resume()});
-sprites=buildSprites();soundUI();menus();requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{last=performance.now();pointer=null;audioEngine.visibility()});
+sprites=buildSprites();audioEngine.controls();menus();requestAnimationFrame(frame);
 if(sim)money.init();else {let booted=false;const boot=()=>{if(!booted&&window.CdvPurchase){booted=true;money.init()}};document.addEventListener('deviceready',()=>setTimeout(boot,100));window.addEventListener('load',()=>setTimeout(boot,500));setTimeout(()=>{if(!booted){booted=true;money.init()}},3500)}
 </script></body></html>
