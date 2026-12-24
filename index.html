@@ -14,9 +14,13 @@ button:disabled{opacity:.65;cursor:default}
 #sound,#pause{position:absolute;top:3%;width:11%;aspect-ratio:1;border-radius:50%;padding:2cqw;right:4%}
 #pause{right:18%}
 #sound svg{width:100%;height:100%}
-#powers{position:absolute;inset:auto 4% 3%;display:flex;gap:3%}
-#powers button{width:49%;font-size:3.85cqw;padding:2.6cqw 0;background:#c4e79a}
+#powers{position:absolute;inset:auto 2.5% 2.3%;display:flex;gap:2%}
+#powers button{flex:1;min-width:0;font-size:3.65cqw;padding:1.55cqw 0;background:#c4e79a;white-space:pre-line}
 #powers button+button{background:#ffcb98}
+#powers #tea{background:#aee9eb}
+#powers #tea.urgent{background:#ff9985}
+#powers small{font-size:3cqw}
+#rescueMode{display:block;width:100%;margin:3cqw auto;padding:2cqw;border:2px solid;border-radius:3cqw;font:inherit;color:inherit;background:#fff}
 small{display:block;font-size:3.15cqw;margin-top:1cqw;font-weight:750}
 #menu{position:absolute;inset:auto 10% 5%;display:grid;gap:3cqw;text-align:center}
 .primary{font-size:6cqw;background:#ff8268;padding:3cqw;border-radius:9cqw}
@@ -35,9 +39,12 @@ article button{margin:2cqw;width:90%}
 <button id="privacy" hidden style="position:absolute;top:7%;left:49%;font-size:3cqw" class="link">Confidentialité</button>
 <button id="pause" hidden aria-label="Pause">Ⅱ</button>
 <button id="sound" aria-label="Son"><svg viewBox="0 0 24 24" fill="#4a2e1b"><path d="M1 8H6L13 2V22L6 16H1Z"/><path id="waves" stroke="#4a2e1b" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg></button>
-<div id="powers" hidden><button id="shake">Secouer le Bento<small></small></button><button id="sticks">Baguettes Magiques<small></small></button></div>
+<div id="powers" hidden><button id="shake">Secouer
+le Bento<small></small></button><button id="sticks">Baguettes
+Magiques<small></small></button><button id="tea">Thé Zen
+Gel 10 s<small></small></button></div>
 <div id="menu"><button class="primary" id="start">Jouer</button><button id="buy">Supprimer les pubs · 2,99 €</button><button id="restore" class="link">Restaurer mes achats</button></div>
-<div id="shade" hidden><article role="dialog" aria-modal="true"><div id="msg"></div><button id="yes" class="primary"></button><button id="no" class="link"></button></article></div>
+<div id="shade" hidden><article role="dialog" aria-modal="true"><div id="msg"></div><select id="rescueMode" hidden aria-label="Objets à retirer"><option value="large">Les 4 plus gros objets</option><option value="bones">Toutes les arêtes</option></select><button id="yes" class="primary"></button><button id="no" class="link"></button></article></div>
 <div id="toast" role="status" hidden></div>
 </main>
 <script>
@@ -109,7 +116,7 @@ const read=(k,d=0)=>{try{return Number(localStorage.getItem('bp.'+k)??d)||0}catc
 save=(k,v)=>{try{localStorage.setItem('bp.'+k,String(+v))}catch{}};
 let state='home',score=0,best=read('best'),sound=!!read('sound',1),audioCtx,
 clock=0,next=0,current=0,aim=180,ready=0,shake=0,pointer=null,particles=[],objects=[],pairs=[],engine,M,
-free=[true,true],cool=[0,0],busy=false,toastTimer,dialogResolve;
+rescued=false,free=[true,true,true],cool=[0,0,0],busy=false,toastTimer,dialogResolve;
 function toast(t){clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
 function unlock(){if(!sound||!window.AudioContext)return;if(!audioCtx){audioCtx=new AudioContext();decodeClips()}if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}
 function soundUI(){$('waves').setAttribute('d',sound?'M16 8Q20 12 16 16M19 4Q26 12 19 20':'M16 9L22 15M22 9L16 15');$('sound').setAttribute('aria-pressed',sound)}
@@ -147,6 +154,14 @@ function modal(msg,yes,no='',delay=0){
 const CFG={live:false,reward:'REMPLACER_REWARDED',inter:'REMPLACER_INTERSTITIAL',sku:'remove_ads'};
 const native=!!window.Capacitor?.isNativePlatform?.(),sim=!native||!CFG.live;
 const MonetizationManager={
+ get vip(){return this.isAdFree},
+ get patienceBonus(){return this.vip?5000:0},
+ get cooldown(){return this.vip?15000:0},
+ async unlockPower(j){
+  if(this.vip||free[j])return true;
+  if(!sim&&!await modal('Regarder une publicité pour utiliser ce pouvoir ?','Voir la pub','Annuler'))return false;
+  return this.rewarded()
+ },
  key:sim?'test.isAdFree':'isAdFree',isAdFree:false,ad:null,store:null,
  set(v){this.isAdFree=v;save(this.key,v);menus()},
  async init(){
@@ -171,7 +186,9 @@ const MonetizationManager={
  return this.ad=ad
  },
  async purchase(){
- if(sim){if(await modal('Achat simulé • 2,99 €\nAucun paiement réel.','Tester','Annuler'))this.set(true);return}
+ const perks='Pack VIP Sushiman • '+(this.price||'2,99 €')+'\n\nSans publicité · 3 pouvoirs à volonté avec recharge de 15 s · Seconde chance sans pub · Sushiman Doré et +5 s par client.';
+ if(!await modal(perks+(sim?'\n\nSimulation sans paiement.':''),sim?'Tester le VIP':'Ouvrir Google Play','Annuler'))return;
+ if(sim){this.set(true);return}
  let offer=this.store?.get(CFG.sku,this.platform)?.getOffer();
  if(!offer)return toast('Produit Google Play indisponible');
  let err=await offer.order();if(err)toast(err.message)
@@ -182,8 +199,9 @@ const MonetizationManager={
  let e=await this.store.restorePurchases();if(e)return toast(e.message);
  this.set(this.store.owned(CFG.sku));toast(this.isAdFree?'Achat restauré':'Aucun achat trouvé')
  },
- async rewarded(){
- if(sim)return modal('Publicité récompensée • Test\nUne utilisation supplémentaire','Utiliser','Annuler',3);
+ async rewarded(rescue=false){
+ if(this.vip)return true;
+ if(sim)return modal('Publicité récompensée • Test\n'+(rescue?'Seconde chance':'Une utilisation supplémentaire'),rescue?'Continuer':'Utiliser','Annuler',3);
  let ad=await this.ads();await ad.prepareRewardVideoAd({adId:CFG.reward,isTesting:false});
  let reward=await ad.showRewardVideoAd();return Number(reward?.amount)>0
  },
@@ -197,14 +215,15 @@ const money=MonetizationManager;
 function menus(){
  let play=state==='play';$('privacy').hidden=play||!money.privacy;$('menu').hidden=play;$('powers').hidden=$('pause').hidden=!play;
  $('start').textContent=state==='over'?'Rejouer':'Jouer';
- $('buy').disabled=money.isAdFree;
- $('buy').textContent=money.isAdFree?'✓ Sans publicité':'Supprimer les pubs · '+(money.price||'2,99 €');
+
+ $('buy').textContent=money.vip?'★ VIP actif · Sushiman Doré':'VIP Sushiman sans pub · '+(money.price||'2,99 €');
+ $('buy').disabled=false;
  $('restore').textContent=sim?'Mode test · Réinitialiser l’achat':'Restaurer mes achats'
 }
 async function guard(fn){if(busy||dialogResolve)return;busy=true;pointer=null;try{await fn()}catch(e){console.warn(e);toast('Service indisponible, réessaie plus tard')}finally{busy=false}}
 $('privacy').onclick=()=>guard(async()=>{await window.Capacitor.Plugins.AdMob.showPrivacyOptionsForm();money.ad=null});
-$('buy').onclick=()=>guard(()=>money.purchase());$('restore').onclick=()=>guard(()=>money.restore());
-$('pause').onclick=()=>guard(async()=>{if(!await modal('Pause\nGlisse pour viser. Relâche pour lâcher.\nFusionne deux ingrédients identiques.\nChaque fusion du type demandé compte.\nCommande servie = +500 et retrait des sushis demandés.\nTemps écoulé ? Une arête tombe ! Retire-la avec une fusion voisine ou les Baguettes Magiques.','Reprendre','Quitter la partie')){state='home';menus()}});
+$('buy').onclick=()=>guard(()=>money.vip?modal('Sushiman Doré actif\n+5 s de patience par client\n3 pouvoirs sans pub • recharge 15 s\n1 seconde chance sans pub par partie','Fermer'):money.purchase());$('restore').onclick=()=>guard(()=>money.restore());
+$('pause').onclick=()=>guard(async()=>{if(!await modal('Pause\nGlisse pour viser. Relâche pour lâcher.\nFusionne deux ingrédients identiques.\nChaque fusion du type demandé compte.\nCommande servie = +500 et retrait des sushis demandés.\nThé Zen gèle la patience pendant 10 s et calme un client en colère.\nTemps écoulé ? Une arête tombe ! Retire-la avec une fusion voisine ou les Baguettes Magiques.','Reprendre','Quitter la partie')){state='home';menus()}});
 const left=21,right=339,floor=495,limit=166,spawn=117;
 // Le service avance uniquement avec l'horloge de la partie.
 const viewScale=.815, viewTop=97, viewLeft=180*(1-viewScale);
@@ -219,9 +238,9 @@ function arrive(){
  const wave=waves.reduce((w,row,i)=>score>=row[0]?i:w,0);
  const menu=waves[wave][2].filter(i=>i!==order?.type);
  const type=order?menu[Math.floor(rand()*menu.length)]:2;
- const duration=waves[wave][1]*1000;
+ const duration=waves[wave][1]*1000+money.patienceBonus;
  order={animal:order?(order.animal+1)%4:0,type,goal:!order?2:type>=5?1:type===4?2:2+Math.floor(rand()*2),
- count:0,wave:wave+1,duration,deadline:clock+850+duration,arrival:clock,
+ zenUntil:0,count:0,wave:wave+1,duration,deadline:clock+850+duration,arrival:clock,
  completed:null,failed:false,thrown:false,hit:-1000}
 }
 function angerHorn(){
@@ -259,27 +278,40 @@ function clearNearby(a,b,n){
   }
  }
 }
+function zenActive(){return order.completed===null&&clock<order.zenUntil}
+function teaTime(){
+ if(order.failed){
+  order.failed=false;order.completed=null;order.thrown=false;
+  order.deadline=clock+10000
+ }
+ order.zenUntil=Math.max(clock,order.arrival+850)+10000;
+ order.hit=clock;chefAt=clock
+}
 function patience(){
  const leftMs=clamp(order.deadline-clock,0,order.duration),part=leftMs/order.duration;
- const tint=part>.5?'#5ca65b':part>.2?'#f39722':'#df3838';
+ const tint=zenActive()?'#26a9c5':part>.5?'#5ca65b':part>.2?'#f39722':'#df3838';
  rect(-56,15,84,8,4,'#e6dccd',null);
  if(part>0)rect(-56,15,84*part,8,4,tint,null);
  label(Math.ceil(leftMs/1000)+'s',44,19,12,part<=.2?'#c22829':ink);
 }
 function drawThrow(){
  if(!order.failed||order.thrown)return;
- const f=clamp((clock-order.completed-180)/530,0,1);
+ const f=clamp((clock-order.completed-1970)/530,0,1);
  if(f===0)return;
  const endX=viewLeft+viewScale*order.target,endY=viewTop+viewScale*spawn;
  bone(183+(endX-183)*f,139+(endY-139)*f-100*f*(1-f),8+(viewScale*boneRadius-8)*f,7*f)
 }
 function resetShop(){served=0;chefAt=-1000;smoke=[];order=null;arrive()}
-function tickShop(){
+function tickShop(ms=0){
+ if(order.completed===null&&ms>0){
+  const from=Math.max(clock-ms,order.arrival+850);
+  order.deadline+=Math.max(0,Math.min(order.zenUntil,clock)-from)
+ }
  if(order.completed===null&&clock>=order.deadline){
   order.failed=true;order.completed=clock;order.target=65+rand()*230;angerHorn()
  }
- if(order.failed&&!order.thrown&&clock-order.completed>=710)throwBone();
- if(order.completed!==null&&clock-order.completed>=1490)arrive();
+ if(order.failed&&!order.thrown&&clock-order.completed>=2500)throwBone();
+ if(order.completed!==null&&clock-order.completed>=(order.failed?3280:1490))arrive();
  if(smoke.length)smoke=smoke.filter(p=>clock-p.at<850)
 }
 function award(points){
@@ -328,12 +360,16 @@ function chef(){
  const u=clamp((clock-chefAt)/390,0,1),hop=Math.sin(pi*u);
  c.save();c.translate(82,125-9*hop+Math.sin(clock/370));
  c.rotate(.1*Math.sin(2*pi*u));
- rect(-17,9,34,22,7,cream,ink,2);
+ const cloth=money.vip?gold:cream;rect(-17,9,34,22,7,cloth,ink,2);
  line(-8,10,5,27,green,3);line(9,11,-4,27,green,3);
  oval(0,-2,22,19,'#372a24',ink,2);
  oval(0,2,21,16,'#ffd7af',ink,2);
- path('M-17 -9L-32 -18L-29 -6L-34 0L-17 -3Z',cream,ink,2);
- rect(-23,-14,46,9,4,'#fffefa',ink,2);oval(0,-9.5,3.5,3.5,red);
+ path('M-17 -9L-32 -18L-29 -6L-34 0L-17 -3Z',cloth,ink,2);
+ rect(-23,-14,46,9,4,cloth,ink,2);
+ if(money.vip){
+  line(-18,-12,18,-12,'#fff3ad',1.8);
+  star(0,-10,6,'#fff3a0');star(27,-9,4+Math.sin(clock/160),gold);star(-26,6,4,gold)
+ }else oval(0,-9.5,3.5,3.5,red);
  c.save();c.translate(0,3);c.scale(.45,.45);face();c.restore();
  for(const d of [-1,1])oval(d*(17-5*hop),17-4*hop,6,5,'#ffdbb3',ink,2);
  c.restore()
@@ -377,7 +413,7 @@ function guest(animal,x,jump,walk,happy){
 }
 function restaurant(){
  const t=clock,dt=order.completed===null?-1:t-order.completed;
- const walkIn=clamp((t-order.arrival)/850,0,1),out=clamp((dt-910)/580,0,1);
+ const walkIn=clamp((t-order.arrival)/850,0,1),out=clamp((dt-(order.failed?2700:910))/580,0,1);
  const x=184+210*((1-walkIn)**2+out*out),happy=dt>=0&&!order.failed;
  const jump=happy?13*Math.abs(Math.sin(pi*clamp(dt/850,0,1)*2)):0;
  rect(4,79,352,84,12,'#dbe9c0',ink,2);
@@ -414,8 +450,11 @@ function restaurant(){
  label(names[order.type],17,-15,13,ink,0,82);
  label(order.count+'/'+order.goal,17,4,17,happy?'#bd4626':green);
  if(happy)label('+500',0,19,14,'#b34520');
- else if(order.failed)label('Trop tard !',0,19,13,'#b32c20');
- else patience();
+ else if(order.failed)label(order.thrown?'Arête lancée !':'Vite, du thé !',0,19,13,'#b32c20');
+ else{
+  patience();
+  if(zenActive()){rect(-62,-27,34,13,6,'#aee9eb',ink,1);label('GEL',-45,-20,9)}
+ }
  c.restore()
 }
 function create(i,x,y){
@@ -435,7 +474,7 @@ function start(){
  M.Composite.add(engine.world,[wall(left-30,230,60,650),wall(right+30,230,60,650),wall(180,floor+30,420,60)]);
  M.Events.on(engine,'collisionStart',e=>{for(let p of e.pairs)contact(p.bodyA,p.bodyB)})
  }
- state='play';acc=0;clock=ready=shake=score=0;resetShop();free=[true,true];cool=[0,0];aim=180;current=roll();next=roll();menus();updateButtons()
+ state='play';acc=0;clock=ready=shake=score=0;resetShop();rescued=false;free=[true,true,true];cool=[0,0,0];aim=180;current=roll();next=roll();menus();updateButtons()
 }
 $('start').onclick=start;
 function contact(a,b){if(a.i!==undefined&&a.i===b.i&&a.i<10)pairs.push([a,b])}
@@ -486,35 +525,67 @@ function offline(dt){
 }
 function end(){
  state='over';pointer=null;fx(-1);menus();let count=read('losses')+1;save('losses',count);
- if(count%3===0&&!money.isAdFree)guard(()=>money.showInterstitialAd())
+ if(count%3===0&&!money.vip)guard(()=>money.showInterstitialAd())
+}
+function rescue(mode){
+ const targets=mode==='bones'?objects.filter(b=>b.i===BONE):
+  [...objects].sort((a,b)=>b.r-a.r||a.position.y-b.position.y).slice(0,4);
+ for(const b of targets){remove(b);burst(b.position.x,b.position.y,2,0)}
+ objects=objects.filter(b=>!b.dead);pairs=[];
+ for(const b of objects)b.danger=0;
+ rescued=true;acc=0;last=performance.now();shake=4;fx();state='play'
+}
+async function overflow(){
+ if(rescued){end();return}
+ state='rescue';pointer=null;
+ const select=$('rescueMode'),hasBones=objects.some(b=>b.i===BONE);
+ select.value='large';select.hidden=!hasBones;
+ let retry='';
+ try{
+  while(state==='rescue'){
+   select.hidden=!hasBones;
+   const ok=await modal('Continuer la partie ?\n'+retry+(hasBones?'Choisis les objets à retirer.':'Retire les 4 plus gros objets.')+'\nUne seule seconde chance par partie.',money.vip?'Continuer · VIP':'Regarder une pub','Finir la partie');
+   select.hidden=true;
+   if(!ok){end();return}
+   const mode=select.value;
+   busy=true;
+   try{
+    if(money.vip||await money.rewarded(true)){rescue(mode);return}
+    retry='Publicité interrompue.\n'
+   }catch(e){console.warn(e);retry='Publicité indisponible. Réessaie ou termine la partie.\n'}
+   finally{busy=false}
+  }
+ }finally{select.hidden=true}
 }
 function step(ms){
- clock+=ms;tickShop();if(M)M.Engine.update(engine,ms);else offline(ms/16.667);merge();
+ clock+=ms;tickShop(ms);if(M)M.Engine.update(engine,ms);else offline(ms/16.667);merge();
  for(let b of objects){
  let high=b.position.y-b.r<limit,still=Math.hypot(b.velocity.x,b.velocity.y)<.31&&Math.abs(b.angularVelocity)<.06;
- b.danger=high&&still?b.danger+ms:0;if(b.danger>2000){end();return}
+ b.danger=high&&still?b.danger+ms:0;if(b.danger>2000){overflow();return}
  }
  for(let p of particles){p.x+=p.vx*ms/16;p.y+=p.vy*ms/16;if(!p.pts)p.vy+=.005*ms;p.life-=ms/(p.pts?850:540)}
  particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-ms*.021)
 }
 function updateButtons(){
- ['shake','sticks'].forEach((id,j)=>{let b=$(id),sec=Math.ceil((cool[j]-clock)/1000);
- b.disabled=busy||sec>0;let t=sec>0?sec+' s':money.isAdFree?'Disponible':free[j]?'1 utilisation offerte':'▶  Voir une pub';
+ ['shake','sticks','tea'].forEach((id,j)=>{let b=$(id),sec=Math.ceil((cool[j]-clock)/1000);
+ const frozen=j===2&&zenActive();
+ b.disabled=busy||sec>0||frozen||(j===2&&order.completed!==null&&!order.failed);
+ if(j===2){b.classList.toggle('urgent',order.failed&&!b.disabled);if(b.firstChild)b.firstChild.nodeValue=order.failed?'Thé Zen\nApaiser':frozen?'Thé Zen\nGel actif':'Thé Zen\nGel 10 s'}
+ const t=frozen?'Reste '+Math.ceil((order.zenUntil-Math.max(clock,order.arrival+850))/1000)+' s':sec>0?sec+' s':money.vip?'VIP · Prêt':free[j]?'1 offert':'Voir une pub';
  if(b.firstElementChild.textContent!==t)b.firstElementChild.textContent=t})
 }
 function removable(b){return b.i<2||b.i===BONE}
 function power(j){if(state!=='play'||clock<cool[j])return;guard(async()=>{
- if(!objects.some(b=>!j||removable(b)))return toast(j?'Aucun riz, edamame ou arête':'Le bento est vide');
- if(!free[j]&&!money.isAdFree){
- if(!sim&&!await modal('Regarder une publicité pour utiliser ce pouvoir ?','Voir la pub','Annuler'))return;
- if(!await money.rewarded())return
- }
- free[j]=false;if(money.isAdFree)cool[j]=clock+30000;
- if(j){for(let b of objects)if(removable(b)){remove(b);burst(b.position.x,b.position.y,b.i,0)}objects=objects.filter(b=>!b.dead)}
+ if(j===2){if(zenActive()||order.completed!==null&&!order.failed)return}
+ else if(!objects.some(b=>!j||removable(b)))return toast(j?'Aucun riz, edamame ou arête':'Le bento est vide');
+ if(!await money.unlockPower(j))return;
+ free[j]=false;cool[j]=clock+money.cooldown;
+ if(j===2){teaTime();toast('Patience gelée pendant 10 s')}
+ else if(j===1){for(let b of objects)if(removable(b)){remove(b);burst(b.position.x,b.position.y,b.i,0)}objects=objects.filter(b=>!b.dead)}
  else{shake=8;for(let b of objects){b.danger=0;velocity(b,rand()*12-6,-3-rand()*6)}}
  fx()
  })}
-$('shake').onclick=()=>power(0);$('sticks').onclick=()=>power(1);
+$('shake').onclick=()=>power(0);$('sticks').onclick=()=>power(1);$('tea').onclick=()=>power(2);
 
 let paper;function background(){
  if(paper){c.drawImage(paper,0,0,360,640);return}
@@ -583,7 +654,7 @@ function frame(t){
  if(!document.hidden&&state==='play'&&!busy&&!dialogResolve){
  acc+=dt;while(acc>=1000/120&&state==='play'){step(1000/120);acc-=1000/120}
  }
- c.lineJoin=c.lineCap='round';background();if(!paper){paper=document.createElement('canvas');paper.width=1080;paper.height=1920;paper.getContext('2d').drawImage(canvas,0,0)}if(state==='play')game();else home(t);
+ c.lineJoin=c.lineCap='round';background();if(!paper){paper=document.createElement('canvas');paper.width=1080;paper.height=1920;paper.getContext('2d').drawImage(canvas,0,0)}if(state==='play'||state==='rescue')game();else home(t);
  requestAnimationFrame(frame)
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();pointer=null;if(document.hidden)audioCtx?.suspend();else if(sound)audioCtx?.resume()});
