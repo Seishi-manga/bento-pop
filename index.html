@@ -53,6 +53,23 @@ article button{margin:2cqw;width:90%}
 #lessons button{background:#e2edc5;display:flex;align-items:center;gap:3cqw;text-align:left}
 #lessons img{width:12cqw}
 #lessons button:disabled{background:#eddfc9}
+#lessons{gap:1.55cqw;margin:2.6cqw 0}
+#lessons button{font-size:3.75cqw;padding:1.15cqw 2cqw;min-height:11.5cqw;border-radius:3cqw;box-shadow:0 .6cqw #4a2e1b}
+#lessons button b{flex:1}
+#lessons button span{font-size:3.15cqw;color:#68441f}
+#lessons img{width:9cqw}
+#lessons button:disabled img{filter:grayscale(1)}
+#catalog *{touch-action:pan-y}
+.card{border:.7cqw solid;border-radius:5cqw;background:#fffcf0;padding:3.2cqw;box-shadow:0 1cqw #4a2e1b}
+.card h3{margin:2cqw auto 3cqw;font-size:4.6cqw;color:#436344}
+.card .formula{display:flex;align-items:center;font-size:4cqw;gap:1cqw;padding:1cqw 0;border-bottom:1px solid #e6d3ac}
+.formula img{width:11cqw}
+.formula b{margin-left:auto;font-size:3.5cqw}
+.card p,.card aside{line-height:1.35;font-weight:650;font-size:3.6cqw}
+.card aside{padding:2.4cqw;background:#ffe4ad;border-radius:3cqw;margin:2cqw 0}
+.card strong{display:block;color:#935019;margin:3cqw 0;font-size:3.4cqw}
+.card button{display:block;width:94%;margin:2cqw auto}
+.card .link{margin:3.5cqw auto 0}
 </style>
 <script async src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
 </head><body>
@@ -228,7 +245,7 @@ const MonetizationManager={
  },
  async rewarded(rescue=false){
  if(this.vip)return true;
- if(sim)return modal('Publicité récompensée • Test\n'+(rescue?'Seconde chance':'Une utilisation supplémentaire'),rescue?'Continuer':'Utiliser','Annuler',3);
+ if(sim)return modal('Publicité récompensée • Test\n'+(rescue==='moves'?'+5 coups':rescue?'Seconde chance':'Une utilisation supplémentaire'),rescue?'Continuer':'Utiliser','Annuler',3);
  let ad=await this.ads();await ad.prepareRewardVideoAd({adId:CFG.reward,isTesting:false});
  let reward=await ad.showRewardVideoAd();return Number(reward?.amount)>0
  },
@@ -252,10 +269,9 @@ async function guard(fn){if(busy||dialogResolve)return;busy=true;pointer=null;tr
 $('privacy').onclick=()=>guard(async()=>{await window.Capacitor.Plugins.AdMob.showPrivacyOptionsForm();money.ad=null});
 $('buy').onclick=()=>guard(()=>money.vip?modal('Sushiman Doré actif\n+5 s de patience par client\n3 pouvoirs sans pub • recharge 15 s\n1 seconde chance sans pub par partie','Fermer'):money.purchase());$('restore').onclick=()=>guard(()=>money.restore());
 $('pause').onclick=()=>guard(async()=>{
- const help=academy?'Fusionne les ingrédients indiqués pour terminer la leçon. Pas de chrono.':'Tous les 5 clients, sers le VIP pour vider le haut du bento. Le client aux yeux en cœur retire les arêtes. Le Thé Zen apaise les clients.';
+ const help=academy?'Chaque lâcher coûte un coup. Seules les pièces créées par fusion comptent. Les coups bonus ne font pas gagner d’étoiles.':'Tous les 5 clients, sers le VIP pour vider le haut du bento. Le client aux yeux en cœur retire les arêtes. Le Thé Zen apaise les clients.';
  if(!await modal('Pause\nGlisse pour viser, relâche pour jouer.\n3 fusions en moins de 3 s déclenchent le Fever ×2 pendant 5 s.\n'+help,'Reprendre','Menu principal')){state='home';menus()}
 });
-const lessons=[[1,2],[2,2],[3,2],[4,2],[5,1],[6,1]];
 let academy=false,chapter=0,customer=0,chain=[],feverEnd=0,showers=[];
 const fever=()=>clock<feverEnd-1e-6;
 function combo(){
@@ -263,37 +279,133 @@ function combo(){
  chain=chain.filter(t=>clock-t<3000-1e-6);chain.push(clock);
  if(chain.length===3){feverEnd=clock+5000;chain=[];shake=Math.max(4,shake)}
 }
+// Académie : chaque objectif est [niveau produit par fusion, quantité].
+// Les grandes pièces de départ sont posées dans le bento, jamais tirées en haut.
+const lessons=[
+ ['Onigiri',8,[[5,1]],'Riz japonais, sel et feuille de nori','Le tonjiki, ancêtre de l’onigiri, se dégustait déjà à l’époque de Heian.'],
+ ['Maki Concombre',12,[[2,3]],'Riz vinaigré, concombre et nori','Le kappa maki doit son nom au kappa, créature légendaire friande de concombre.'],
+ ['Tamago Nigiri',16,[[3,3],[2,1]],'Riz vinaigré, omelette et nori','Dans la tradition d’Edo, l’omelette peut coiffer le riz comme une selle.'],
+ ['Nigiri Saumon',25,[[4,2],[2,1]],'Riz vinaigré et saumon','Dans les années 1980, la Norvège a promu le sushi au saumon au Japon.'],
+ ['Gyoza',26,[[6,2],[4,2]],'Pâte de blé, chou, porc et ciboule','Le gyoza japonais descend du jiaozi, un ravioli chinois.'],
+ ['California Roll',30,[[8,1],[2,3]],'Riz, nori, avocat, concombre et crabe','Los Angeles et Vancouver se disputent la paternité de ce rouleau inversé.'],
+ ['Takoyaki',32,[[7,2],[5,3]],'Pâte au bouillon dashi, poulpe et sauce','La version au poulpe des takoyaki est née à Osaka en 1935.'],
+ ['Tempura',36,[[9,1],[3,3]],'Crevettes, farine, œuf et eau glacée','Les fritures portugaises auraient inspiré la tempura japonaise.'],
+ ['Chirashi',38,[[4,4],[3,4],[2,4]],'Riz vinaigré, saumon, omelette et concombre','Chirashi signifie « éparpillé », comme les garnitures sur le riz.'],
+ ['Ramen Royal',42,[[10,1],[6,3]],'Nouilles de blé, bouillon, œuf, nori et ciboule','Les ramen japonais trouvent leurs racines dans les soupes de nouilles chinoises.']
+].map(([title,limit,targets,ingredients,fact])=>({title,limit,targets,ingredients,fact}));
+let used=0,extra=0,deck=[],progress=[],settled=0,lastActivity=0;
+const starsAt=j=>clamp(read('recipe.v6.'+j),0,3);
+const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const remaining=()=>lessons[chapter].limit+extra-used;
+const earned=(l,n)=>n<=Math.floor(.75*l.limit)?3:n<=Math.floor(.9*l.limit)?2:1;
+const dishNames=['Riz','Edamame','Maki','Tamago','Nigiri saumon','Onigiri','Gyoza','Takoyaki','California','Tempura','Ramen Royal'];
+function recipeImage(i){
+ const img=document.createElement('img');img.alt='';img.src=sprites[i].toDataURL();return img
+}
 function catalog(campaign){
- const list=$('entries'),unlocked=clamp(read('lessons'),0,lessons.length);
+ const list=$('entries'),total=lessons.filter((l,j)=>starsAt(j)>0).length;
  $('catalog').hidden=false;
  $('heading').textContent=campaign?'Académie Sushi':'Livre de Recettes';
- $('intro').textContent=campaign?'Fusionne sans chrono • '+unlocked+'/6 leçons réussies':'Fusionne deux pièces identiques pour obtenir la suivante.';
+ $('intro').textContent=campaign?lessons.reduce((t,l,j)=>t+starsAt(j),0)+' / 30 étoiles · Un lâcher = un coup':total+' / 10 fiches · Termine les niveaux pour les ouvrir.';
  list.replaceChildren();
- const rows=document.createElement('div');rows.id=campaign?'lessons':'recipes';list.append(rows);
- (campaign?lessons:names).forEach((entry,j)=>{
-  const i=campaign?entry[0]:j,row=document.createElement(campaign?'button':'div');
-  row.className=campaign?'lesson':'recipe';
-  const picture=document.createElement('img');picture.alt='';picture.src=sprites[i].toDataURL();row.append(picture);
-  const title=document.createElement('b');title.textContent=campaign?(j+1)+'. '+names[i]+' × '+entry[1]:names[i];row.append(title);
-  const tip=document.createElement('span');
-  if(campaign){
-   row.disabled=j>unlocked;tip.textContent=j<unlocked?'✓ Réussie':j===unlocked?'Jouer':'Verrouillée';
-   row.onclick=()=>start(true,j)
-  }else tip.textContent=i?'2 × '+names[i-1]:'Départ';
-  row.append(tip);rows.append(row)
+ const rows=document.createElement('div');rows.id='lessons';list.append(rows);
+ lessons.forEach((l,j)=>{
+  const row=document.createElement('button'),n=starsAt(j);
+  row.disabled=campaign?j>0&&!starsAt(j-1):!n;
+  const icon=recipeImage(l.targets[0][0]);
+  if(j===8)icon.src=chirashiIcon();
+  row.append(icon);
+  const title=document.createElement('b');title.textContent=(j+1)+'. '+l.title;row.append(title);
+  const tip=document.createElement('span');tip.textContent=n?stars(n):row.disabled?'Verrouillé':l.limit+' coups';
+  row.append(tip);row.onclick=()=>recipeCard(j,campaign);rows.append(row)
  });
+ if(!campaign){
+  const button=document.createElement('button');button.textContent='Guide des 11 pièces';button.onclick=guide;rows.append(button)
+ }
  $('catalog').scrollTop=0
+}
+function chirashiIcon(){
+ const b=document.createElement('canvas'),old=c;b.width=b.height=180;c=b.getContext('2d');c.scale(1.8,1.8);
+ path('M7 43 Q15 96 50 91 Q88 94 93 43Z','#de5346',ink,4);
+ oval(50,42,43,20,cream,ink,4);food(4,27,34,19,-.25);food(3,53,24,17,.14);food(2,75,37,17);
+ c.translate(50,69);c.scale(.65,.65);face();c=old;return b.toDataURL()
+}
+function guide(){
+ $('heading').textContent='Guide des fusions';$('intro').textContent='Deux pièces identiques créent la suivante.';
+ const entries=$('entries');entries.replaceChildren();
+ dishNames.forEach((name,i)=>{
+  const row=document.createElement('div');row.className='recipe';row.append(recipeImage(i));
+  const title=document.createElement('b');title.textContent=name;row.append(title);
+  const hint=document.createElement('span');hint.textContent=i?'2 × '+dishNames[i-1]:'Départ';row.append(hint);entries.append(row)
+ });$('catalog').scrollTop=0
+}
+function recipeCard(j,campaign){
+ if(campaign?j>0&&!starsAt(j-1):!starsAt(j))return;
+ const l=lessons[j];$('catalog').hidden=false;$('catalog').scrollTop=0;
+ $('heading').textContent=l.title;$('intro').textContent='Fiche '+(j+1)+' / 10   •   '+stars(starsAt(j));
+ const card=document.createElement('div');card.className='card';
+ const entries=$('entries');entries.replaceChildren(card);
+ function textLine(tag,value){const el=document.createElement(tag);el.textContent=value;card.append(el)}
+ textLine('h3','À créer en '+l.limit+' coups maximum');
+ for(const [i,n] of l.targets){
+  const row=document.createElement('div');row.className='formula';
+  row.append(recipeImage(i-1),' + ',recipeImage(i-1),' → ',recipeImage(i));
+  const name=document.createElement('b');name.textContent=n+' × '+dishNames[i];row.append(name);card.append(row)
+ }
+ textLine('p','Seules les fusions comptent. Chaque ligne indique le nombre de créations à réussir.');
+ if(j===7||j===9)textLine('p',j===7?'Un California Roll est déjà prêt dans le bento.':'Une tempura et un California Roll sont déjà prêts.');
+ textLine('h3','Dans l’assiette');textLine('p',l.ingredients);
+ textLine('aside',l.fact);
+ textLine('strong','★★★ ≤ '+Math.floor(l.limit*.75)+' coups   ·   ★★ ≤ '+Math.floor(l.limit*.9)+' coups');
+ const btn=document.createElement('button');btn.className='primary';btn.textContent=campaign?'Commencer':'Rejouer';btn.onclick=()=>start(true,j);card.append(btn);
+ const back=document.createElement('button');back.className='link';back.textContent=campaign?'Choix du niveau':'Toutes les fiches';back.onclick=()=>catalog(campaign);card.append(back)
 }
 $('book').onclick=()=>catalog(false);$('academy').onclick=()=>catalog(true);
 $('back').onclick=()=>{state='home';menus()};
 function passed(){
  state='passed';pointer=null;
- save('lessons',Math.max(read('lessons'),chapter+1));
+ const l=lessons[chapter],n=earned(l,used),first=!starsAt(chapter);
+ save('recipe.v6.'+chapter,Math.max(starsAt(chapter),n));
  const final=chapter===lessons.length-1;
- modal((final?'Diplôme de Sushiman !':'Leçon réussie !')+'\n'+names[order.type]+' × '+order.goal+' • '+score+' points',final?'Voir les leçons':'Leçon suivante','Menu principal').then(next=>{
-  if(next&&!final)start(true,chapter+1);
-  else{state='home';menus();if(next)catalog(true)}
+ modal(stars(n)+'\n'+l.title+' réussi !\n'+used+' coups joués · '+score+' points\n'+(first?'Fiche ajoutée au Livre de Recettes.':'Meilleur résultat  '+stars(starsAt(chapter)))+(final?'\nDiplôme de Sushiman !':''),final?'Livre de Recettes':'Niveau suivant','Académie Sushi').then(next=>{
+  state='home';menus();if(next&&!final)recipeCard(chapter+1,true);else catalog(!next)
  })
+}
+function makeDeck(){
+ const supplies=[
+  [4,4], [1,1,1,1,1,1], [1,1,2,2,2,2,2,2], [3,3,1,1,3,3],
+  [3,3,3,3,...Array(6).fill(4)], [...Array(16).fill(4),...Array(6).fill(1)],
+  [...Array(16).fill(4)], [...Array(16).fill(4),...Array(6).fill(2)],
+  [...Array(8).fill(3),...Array(8).fill(2),...Array(8).fill(1)],
+  [...Array(16).fill(4)]
+ ][chapter];
+ if(chapter===7)create(8,80,floor-R[8]);
+ if(chapter===9){create(9,95,floor-R[9]);create(8,265,floor-R[8])}
+ // Distribuer les paires par petits lots, avec des pièces intermédiaires.
+ deck=[];
+ while(supplies.length){
+  const batch=supplies.splice(0,6);
+  if(chapter>1)for(let k=batch.length-1;k>0;k--){const j=Math.floor(rand()*(k+1));[batch[k],batch[j]]=[batch[j],batch[k]]}
+  deck.push(...batch);
+  if(chapter>0)deck.push(Math.floor(rand()*3))
+ }
+}
+async function outOfMoves(){
+ state='moves';pointer=null;let retry='';
+ try{
+  while(state==='moves'){
+   const ok=await modal('Plus de coups !\n'+retry+'Prolonge la recette de 5 coups.',money.vip?'+5 coups · VIP':'Pub pour +5 coups','Retour aux niveaux');
+   if(!ok){state='home';menus();catalog(true);return}
+   busy=true;
+   try{
+    if(money.vip||await money.rewarded('moves')){
+     extra+=5;settled=0;last=performance.now();acc=0;state='play';return
+    }
+    retry='Publicité interrompue.\n'
+   }catch(e){retry='Publicité indisponible.\n'}
+   finally{busy=false}
+  }
+ }finally{pointer=null}
 }
 const left=21,right=339,floor=495,limit=166,spawn=117;
 // Le service avance uniquement avec l'horloge de la partie.
@@ -310,9 +422,9 @@ function arrive(){
  const kind=academy?'lesson':customer%5===0?'vip':customer%5===3?'kind':'normal';
  const wave=waves.reduce((w,row,i)=>score>=row[0]?i:w,0);
  const menu=waves[wave][2].filter(i=>i!==order?.type);
- const type=academy?lessons[chapter][0]:kind==='vip'?4+Math.floor(rand()*3):kind==='kind'?1+Math.floor(rand()*2):order?menu[Math.floor(rand()*menu.length)]:2;
+ const type=academy?lessons[chapter].targets[0][0]:kind==='vip'?4+Math.floor(rand()*3):kind==='kind'?1+Math.floor(rand()*2):order?menu[Math.floor(rand()*menu.length)]:2;
  const duration=academy?Infinity:(kind==='vip'?12000:waves[wave][1]*1000)+money.patienceBonus;
- const goal=academy?lessons[chapter][1]:kind==='vip'?1:kind==='kind'||!order?2:type>=5?1:type===4?2:2+Math.floor(rand()*2);
+ const goal=academy?lessons[chapter].targets[0][1]:kind==='vip'?1:kind==='kind'||!order?2:type>=5?1:type===4?2:2+Math.floor(rand()*2);
  order={kind,animal:order?(order.animal+1)%4:0,type,goal,
  zenUntil:0,count:0,wave:wave+1,duration,deadline:clock+850+duration,arrival:clock,
  completed:null,failed:false,thrown:false,hit:-1000}
@@ -397,6 +509,16 @@ function award(points){
 }
 function onFusion(type){
  chefAt=clock;
+ if(academy){
+  lastActivity=clock;settled=0;
+  if(order.completed!==null)return;
+  const targets=lessons[chapter].targets;
+  targets.forEach(([i,n],j)=>{if(type===i)progress[j]=Math.min(n,progress[j]+1)});
+  if(targets.every(([,n],j)=>progress[j]>=n)){
+   order.completed=clock;order.bonus=award(500);shake=5
+  }
+  return
+ }
  if(order.completed!==null||type!==order.type)return;
  order.count++;order.hit=clock;
  if(order.count===order.goal){
@@ -510,13 +632,18 @@ function guest(animal,x,jump,walk,happy){
 }
 function restaurant(){
  if(academy){
-  rect(6,80,348,79,14,'#deedc6',ink,2);
-  label('LEÇON '+(chapter+1)+' / 6',78,98,12,green);
-  label('Sans chrono',78,142,12,green);
-  label(names[order.type],78,120,18,ink,0,130);
-  food(order.type-1,168,119,16);label('+',191,119,14);food(order.type-1,214,119,16);
-  label('→',239,119,16);food(order.type,269,119,23);
-  label(order.count+'/'+order.goal,320,119,19);return
+  const l=lessons[chapter],leftMoves=remaining();
+  rect(6,79,348,82,14,'#deedc6',ink,2);
+  label((chapter+1)+' · '+l.title,115,98,16,ink,0,205);
+  rect(232,85,113,26,10,leftMoves<=3?'#ff9577':'#ffe09a',ink,1.8);
+  label(leftMoves+' coup'+(leftMoves===1?'':'s'),289,98,15);
+  const w=332/l.targets.length;
+  l.targets.forEach(([i,n],j)=>{
+   const x=14+j*w;
+   rect(x+2,116,w-4,38,10,progress[j]>=n?'#9bd584':cream,null);
+   food(i,x+w/2-24,135,16);label(progress[j]+'/'+n,x+w/2+17,135,16)
+  });
+  return
  }
  const t=clock,dt=order.completed===null?-1:t-order.completed;
  const walkIn=clamp((t-order.arrival)/850,0,1),out=clamp((dt-(order.failed?2700:910))/580,0,1);
@@ -576,23 +703,26 @@ function remove(b){b.dead=true;if(M){
 function velocity(b,x,y){if(M){if(b.isSleeping)M.Sleeping.set(b,false);M.Body.setVelocity(b,{x,y})}else b.velocity={x,y}}
 function roll(){
  if(!academy)return Math.floor(rand()*5);
- const base=Math.min(4,order.type-1);
- return rand()<.45?base:Math.floor(rand()*(base+1))
+ if(deck.length)return deck.shift();
+ const targets=lessons[chapter].targets.filter(([,n],j)=>progress[j]<n);
+ if(!targets.length)return 0;
+ return Math.min(4,targets[Math.floor(rand()*targets.length)][0]-1)
 }
 function start(isAcademy=false,level=0){
- if(busy||dialogResolve)return;academy=isAcademy;chapter=level;unlock();M=window.Matter;objects=[];particles=[];pairs=[];
+ if(busy||dialogResolve||isAcademy&&level>0&&!starsAt(level-1))return;academy=isAcademy;chapter=level;unlock();M=window.Matter;objects=[];particles=[];pairs=[];
  if(M){
  engine=M.Engine.create({enableSleeping:true,positionIterations:10,velocityIterations:7});engine.gravity.y=1.36;
  let wall=(x,y,w,h)=>M.Bodies.rectangle(x,y,w,h,{isStatic:true,friction:.5});
  M.Composite.add(engine.world,[wall(left-30,230,60,650),wall(right+30,230,60,650),wall(180,floor+30,420,60)]);
  M.Events.on(engine,'collisionStart',e=>{for(let p of e.pairs)contact(p.bodyA,p.bodyB)})
  }
- state='play';acc=0;clock=ready=shake=score=0;resetShop();rescued=false;free=[true,true,true];cool=[0,0,0];aim=180;current=academy?Math.min(order.type-1,4):roll();next=academy?current:roll();menus();updateButtons()
+ state='play';acc=0;clock=ready=shake=score=0;resetShop();rescued=false;free=[true,true,true];cool=[0,0,0];aim=180;used=extra=settled=lastActivity=0;progress=academy?lessons[chapter].targets.map(()=>0):[];if(academy)makeDeck();current=roll();next=roll();menus();updateButtons()
 }
 $('start').onclick=()=>start();
 function contact(a,b){if(a.i!==undefined&&a.i===b.i&&a.i<10)pairs.push([a,b])}
 function drop(){
- if(state!=='play'||busy||dialogResolve||clock+1e-6<ready||(academy&&order.completed!==null))return;
+ if(state!=='play'||busy||dialogResolve||clock+1e-6<ready||(academy&&(remaining()<=0||order.completed!==null)))return;
+ if(academy){used++;settled=0;lastActivity=clock}
  unlock();chefAt=clock;let b=create(current,aim,spawn);velocity(b,0,1.3);fx();current=next;next=roll();ready=clock+350;move(aim)
 }
 function move(x){let r=R[current];aim=clamp(x,left+r+1,right-r-1)}
@@ -613,9 +743,9 @@ function merge(){
  let i=a.i+1,r=R[i],x=clamp((a.position.x+b.position.x)/2,left+r,right-r),y=Math.min(floor-r,(a.position.y+b.position.y)/2);
  remove(a);remove(b);let n=create(i,x,y);velocity(n,0,-1.7);clearNearby(a,b,n);
  combo();let pts=award(5*i*(i+1));onFusion(i);
- burst(x,y,i,pts);fx(i);if(i>=5)shake=5;if(i===10)toast('★ Ramen Royal !')
+ burst(x,y,i,pts);fx(i);if(i>=5)shake=5;if(i===10&&!academy)toast('★ Ramen Royal !')
  }
- if(waiting&&!order.failed&&order.completed!==null)serve();
+ if(waiting&&!order.failed&&order.completed!==null){if(academy){for(const b of objects)if(lessons[chapter].targets.some(([i])=>b.i===i))smoke.push({x:b.position.x,y:b.position.y,r:b.r,at:clock})}else serve()}
  pairs=[];objects=objects.filter(b=>!b.dead)
 }
 // Résolution de disques si le CDN est inaccessible au lancement de la partie.
@@ -677,19 +807,24 @@ function step(ms){
  let high=b.position.y-b.r<limit,still=Math.hypot(b.velocity.x,b.velocity.y)<.31&&Math.abs(b.angularVelocity)<.06;
  b.danger=high&&still?b.danger+ms:0;if(b.danger>2000){overflow();return}
  }
+ if(academy&&remaining()===0&&order.completed===null){
+  const quiet=objects.every(b=>b.isSleeping||Math.hypot(b.velocity.x,b.velocity.y)<.38);
+  settled=quiet?settled+ms:0;
+  if((settled>350&&clock-lastActivity>650)||clock-lastActivity>6000){outOfMoves();return}
+ }
  for(let p of particles){p.x+=p.vx*ms/16;p.y+=p.vy*ms/16;if(!p.pts)p.vy+=.005*ms;p.life-=ms/(p.pts?850:540)}
  particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-ms*.021)
 }
 function updateButtons(){
  ['shake','sticks','tea'].forEach((id,j)=>{let b=$(id),sec=Math.ceil((cool[j]-clock)/1000);
  if(j===2){b.hidden=academy;if(academy)return}const frozen=j===2&&zenActive();
- b.disabled=busy||sec>0||frozen||(j===2&&order.completed!==null&&!order.failed);
+ b.disabled=busy||academy&&(remaining()===0||order.completed!==null)||sec>0||frozen||(j===2&&order.completed!==null&&!order.failed);
  if(j===2){b.classList.toggle('urgent',order.failed&&!b.disabled);const caption=order.failed?'Thé Zen\nApaiser':frozen?'Thé Zen\nGel actif':'Thé Zen\nGel 10 s';if(b.firstChild&&b.firstChild.nodeValue!==caption)b.firstChild.nodeValue=caption}
  const t=frozen?'Reste '+Math.ceil((order.zenUntil-Math.max(clock,order.arrival+850))/1000)+' s':sec>0?sec+' s':money.vip?'VIP · Prêt':free[j]?'1 offert':'Voir une pub';
  if(b.firstElementChild.textContent!==t)b.firstElementChild.textContent=t})
 }
 function removable(b){return b.i<2||b.i===BONE}
-function power(j){if(state!=='play'||clock<cool[j])return;guard(async()=>{
+function power(j){if(state!=='play'||clock<cool[j]||academy&&(remaining()===0||order.completed!==null))return;guard(async()=>{
  if(j===2){if(academy||zenActive()||order.completed!==null&&!order.failed)return}
  else if(!objects.some(b=>!j||removable(b)))return toast(j?'Aucun riz, edamame ou arête':'Le bento est vide');
  if(!await money.unlockPower(j))return;
@@ -727,10 +862,11 @@ function home(t){
  if(lost)label(academy?'Leçon '+(chapter+1):served+' commande'+(served===1?'':'s'),89,205,13,green)
 }
 function game(){
+ const spent=academy&&remaining()===0;
  rect(8,12,78,56,14,cream);rect(92,12,78,56,14,'#ffe191');
  label('SCORE',47,27,11);label(score,47,48,21,ink,0,69);
  label('RECORD',131,27,11);label(best,131,48,21,ink,0,69);
- rect(176,8,68,66,14,cream,ink,2);label('SUIVANT',210,20,10);food(next,210,47,18);
+ rect(176,8,68,66,14,cream,ink,2);label('SUIVANT',210,20,10);if(!spent)food(next,210,47,18);else label('—',210,47,18);
  restaurant();
  counter(513);
  c.save();c.beginPath();c.rect(0,163,360,360);c.clip();c.translate(viewLeft,viewTop);c.scale(viewScale,viewScale);
@@ -754,14 +890,14 @@ function game(){
  if(objects.length===0)label('Glisse pour viser',aim<180?254:106,234,14,green);
  let r=R[current],stop=floor-r;
  for(let b of objects){let dx=b.position.x-aim,s=r+b.r;if(Math.abs(dx)<s)stop=Math.min(stop,b.position.y-Math.sqrt(s*s-dx*dx))}
- c.setLineDash([2,7]);line(aim,spawn,aim,Math.max(spawn,stop),green,2.5);c.setLineDash([]);
- if(stop>spawn+r)oval(aim,stop,r,r,'#ffffff55','#59905e88',1.6);
+ if(!spent){c.setLineDash([2,7]);line(aim,spawn,aim,Math.max(spawn,stop),green,2.5);c.setLineDash([]);
+ if(stop>spawn+r)oval(aim,stop,r,r,'#ffffff55','#59905e88',1.6)}
  for(let b of objects){if(b.i===BONE){bone(b.position.x,b.position.y,b.r,b.angle);continue}let age=(clock-b.born)/1000;food(b.i,b.position.x,b.position.y,b.r,b.angle,.23*Math.sin(age*24)*Math.exp(-age*7))}
  glitter();shower();
  let d=objects.reduce((m,b)=>Math.max(m,b.danger),0);
  c.setLineDash([6,6]);line(23,limit,337,limit,'#de4944',2.4);c.setLineDash([]);
  if(d>100){rect(116,173,128,24,12,red,ink,2);label('Danger  '+((2000-d)/1000).toFixed(1)+' s',180,185,13,cream)}
- c.globalAlpha=clock+1e-6>=ready?1:.35;food(current,aim,spawn,r);c.globalAlpha=1;
+ c.globalAlpha=clock+1e-6>=ready?1:.35;if(!spent)food(current,aim,spawn,r);c.globalAlpha=1;
  for(let p of particles){c.globalAlpha=Math.min(1,p.life*3);if(p.pts)label('+'+p.pts,clamp(p.x,36,324),p.y,22,cream,4);else star(p.x,p.y,p.size*p.life,p.f)}
  c.restore();c.restore();drawThrow();
  for(let i=0;i<11;i++){let x=22+i*31.6;if(i<10)label('›',x+15.8,539,12,green);food(i,x,539,9+i*.33)}
@@ -773,7 +909,7 @@ function frame(t){
  if(!document.hidden&&state==='play'&&!busy&&!dialogResolve){
  acc+=dt;while(acc>=1000/120&&state==='play'){step(1000/120);acc-=1000/120}
  }
- c.lineJoin=c.lineCap='round';background();if(!paper){paper=document.createElement('canvas');paper.width=1080;paper.height=1920;paper.getContext('2d').drawImage(canvas,0,0)}if(state==='play'||state==='rescue'||state==='passed')game();else home(t);
+ c.lineJoin=c.lineCap='round';background();if(!paper){paper=document.createElement('canvas');paper.width=1080;paper.height=1920;paper.getContext('2d').drawImage(canvas,0,0)}if(state==='play'||state==='rescue'||state==='moves'||state==='passed')game();else home(t);
  requestAnimationFrame(frame)
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();pointer=null;if(document.hidden)audioCtx?.suspend();else if(sound)audioCtx?.resume()});
