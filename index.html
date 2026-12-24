@@ -77,6 +77,49 @@ article button{margin:2cqw;width:90%}
 .world canvas{display:block;position:static;width:100%;height:auto;pointer-events:none}
 .world small{margin:0;color:#824214;font-size:3cqw}
 #privacy{top:0!important;left:34%!important;background:#fff3d4}
+#countryBar{position:absolute;inset:39.6% 1.5% auto;height:11.2%;display:flex;align-items:center;gap:1cqw;touch-action:pan-y}
+#countryBar *{touch-action:pan-y}
+#countryBar button{padding:0;box-shadow:0 .7cqw #4a2e1b;flex:1;min-width:0;background:#fff9eb;height:88%;font-size:3.1cqw;border-radius:3cqw}
+#countryBar button[aria-pressed=true]{flex:1.28;background:#ffdf75;height:100%;font-size:3.65cqw}
+#countryBar button.arrow{flex:0 0 7.4%;font-size:7cqw;height:62%;background:#fff3dc}
+.flag{width:7.6cqw;height:5.1cqw;margin:0 auto .4cqw;border-radius:.9cqw;border:.28cqw solid #54332055;pointer-events:none}
+#countryBar small{margin:0;color:#815125;font-size:3cqw}
+#countryBar .slide{animation:land .21s ease-out}
+@keyframes land{from{transform:translateX(var(--offset))}to{transform:none}}
+#menu{inset:52.4% 6% auto;gap:2.1cqw;grid-template-columns:1fr 1fr}
+#menu>*{grid-column:span 2}
+#menu #book,#menu #passport{grid-column:span 1;font-size:3.75cqw;padding:1.4cqw 2cqw;line-height:1.15}
+#passport{background:#bce4ee}
+#menu .mode{padding-block:1.9cqw}
+#menu .mode small{font-size:3.15cqw}
+#menu #buy{padding:1.9cqw}
+#menu #restore{padding:1cqw}
+#catalog #lessons .premium{background:#ffe5a1}
+#catalog #lessons .premium span{color:#884417}
+#msg{line-height:1.35}
+#shade article{max-height:96%;overflow:auto;touch-action:pan-y}
+#shade article *{touch-action:pan-y}
+#shade article.offer{width:92%;background:linear-gradient(#fff0ba,#fffaf0);padding:4cqw}
+.offer h2{font-size:6.4cqw;margin:1cqw 0;color:#863e20}
+.offer p{margin:2cqw 0}
+.offer #yes{font-size:4.7cqw;background:#ffba51}
+.previews{display:flex;gap:1.5cqw;margin:3cqw 0}
+.previews b{background:#fff9e5;border:.5cqw solid;border-radius:3cqw;overflow:hidden;font-size:3.4cqw;padding-bottom:1cqw;flex:1}
+.previews canvas{height:auto}
+.visit{background:#fff;padding:1cqw;border:2px solid;border-radius:3cqw}
+#entries .visit small{margin:1cqw auto}
+#entries .visit button{font-size:3.2cqw;margin:1cqw;padding:1.6cqw}
+#entries .visit button[aria-pressed=true]{background:#ffdf80}
+#entries .visit h3{margin:1cqw;font-size:5.5cqw}
+#entries .visit table{width:100%;font-size:3.4cqw;border-collapse:collapse}
+.visit td,.visit th{padding:1.4cqw .5cqw;border-bottom:1px solid #d5bd90}
+.visit progress{accent-color:#278566;width:86%}
+.stamps{display:grid;grid-template-columns:repeat(2,1fr);gap:2cqw;margin-top:3cqw}
+.stamps button{font-size:3.5cqw;padding:1.6cqw;box-shadow:0 .7cqw #4a2e1b}
+.stamps .won{background:#ffe694}
+.stamps small{color:#80501c}
+#toast{z-index:6}
+@media(prefers-reduced-motion:reduce){#countryBar .slide{animation:none}}
 </style>
 <script async src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
 </head><body>
@@ -90,10 +133,11 @@ le Bento<small></small></button><button id="sticks">Baguettes
 Magiques<small></small></button><button id="tea">Thé Zen
 Gel 10 s<small></small></button></div>
 <button id="world" aria-label="Choisir la cuisine">Japon ▾</button>
+<nav id="countryBar" aria-label="Pays et étoiles"></nav>
 <div id="menu">
 <button class="mode" id="start"><b>01</b>Service Rush<small>Arcade infini &amp; clients</small></button>
 <button class="mode" id="academy"><b>02</b>Académie Sushi<small>Campagne &amp; recettes</small></button>
-<button id="book">Livre de Recettes</button>
+<button id="book">Livre de Recettes</button><button id="passport">Classement &amp; Passeport</button>
 <button id="buy">Boutique VIP · 2,99 €</button><button id="restore" class="link">Restaurer mes achats</button></div>
 <section id="catalog" hidden><h2 id="heading"></h2><p id="intro"></p><div id="entries"></div><button id="back">Retour au menu</button></section>
 <div id="shade" hidden><article role="dialog" aria-modal="true"><div id="msg"></div><select id="rescueMode" hidden aria-label="Objets à retirer"><option value="large">Les 4 plus gros objets</option><option value="bones">Toutes les arêtes</option></select><button id="yes" class="primary"></button><button id="no" class="link"></button></article></div>
@@ -301,7 +345,7 @@ const MonetizationManager={
   return this.rewarded()
  },
  key:sim?'test.isAdFree':'isAdFree',isAdFree:false,ad:null,store:null,
- set(v){this.isAdFree=v;save(this.key,v);if(state==='home'||state==='over')selectTheme(v?codes[read('world')]||'jp':'jp');else if(state==='play')menus()},
+ set(v){this.isAdFree=v;save(this.key,v);if(state==='home'||state==='over')selectTheme(codes[read('world')]||'jp');else if(state==='play')menus()},
  async init(){
  this.set(!!read(this.key));if(sim)return;
  const P=window.CdvPurchase;
@@ -309,7 +353,7 @@ const MonetizationManager={
  const s=this.store=P.store;this.platform=P.Platform.GOOGLE_PLAY;
  s.register([{id:CFG.sku,type:P.ProductType.NON_CONSUMABLE,platform:this.platform}]);
  s.when().approved(t=>{if(t.products.some(p=>p.id===CFG.sku)){this.set(true);t.finish()}})
- .productUpdated(p=>{if(p.id===CFG.sku){this.price=p.pricing?.price;menus()}});
+ .productUpdated(p=>{if(p.id===CFG.sku){this.price=p.pricing?.price;if(state==='home'||state==='over')$('buy').textContent=this.vip?'★ VIP actif · Sushiman Doré':'Boutique VIP · '+(this.price||'2,99 €')}});
  s.error(e=>toast(e.message||'Achat indisponible'));
  const errors=await s.initialize([this.platform]);if(!errors?.length)this.set(s.owned(CFG.sku))
  }catch(e){console.warn(e)}}
@@ -323,9 +367,9 @@ const MonetizationManager={
  this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';menus();if(!info.canRequestAds)throw Error('Publicité indisponible');
  return this.ad=ad
  },
- async purchase(){
- const perks='Pack VIP Sushiman • '+(this.price||'2,99 €')+'\n\n9 cuisines et 90 recettes supplémentaires · Sans publicité · 3 pouvoirs à volonté avec recharge de 15 s · Seconde chance sans pub · Sushiman Doré et +5 s par client.';
- if(!await modal(perks+(sim?'\n\nSimulation sans paiement.':''),sim?'Tester le VIP':'Ouvrir Google Play','Annuler'))return;
+ async purchase(rush=false){
+ const action=await offerDialog(rush);
+ if(action!==true)return action;
  if(sim){this.set(true);return}
  let offer=this.store?.get(CFG.sku,this.platform)?.getOffer();
  if(!offer)return toast('Produit Google Play indisponible');
@@ -339,7 +383,7 @@ const MonetizationManager={
  },
  async rewarded(rescue=false){
  if(this.vip)return true;
- if(sim)return modal('Publicité récompensée • Test\n'+(rescue==='moves'?'+5 coups':rescue?'Seconde chance':'Une utilisation supplémentaire'),rescue?'Continuer':'Utiliser','Annuler',3);
+ if(sim)return modal('Publicité récompensée • Test\n'+(rescue==='rush'?'1 partie Service Rush · '+theme.name:rescue==='moves'?'+5 coups':rescue?'Seconde chance':'Une utilisation supplémentaire'),rescue?'Continuer':'Utiliser','Annuler',3);
  let ad=await this.ads();await ad.prepareRewardVideoAd({adId:CFG.reward,isTesting:false});
  let reward=await ad.showRewardVideoAd();return Number(reward?.amount)>0
  },
@@ -352,9 +396,9 @@ const MonetizationManager={
 const money=MonetizationManager;
 function menus(){
  let play=state==='play';$('world').hidden=play;$('world').textContent=theme.name+' ▾';$('privacy').hidden=play||!money.privacy;$('menu').hidden=play;$('powers').hidden=$('pause').hidden=!play;
- $('catalog').hidden=true;
- $('start').innerHTML='<b>01</b>Service Rush<small>'+(state==='over'&&!academy?'Rejouer · Arcade infini':'Arcade infini &amp; clients')+'</small>';
-
+ $('catalog').hidden=true;$('countryBar').hidden=play;
+ $('start').innerHTML='<b>01</b>Service Rush<small>'+(trial()?'1 partie avec pub · Illimité VIP':state==='over'&&!academy?'Rejouer · Arcade infini':'Arcade infini &amp; clients')+'</small>';
+ if(!play)carousel();
  $('buy').textContent=money.vip?'★ VIP actif · Sushiman Doré':'Boutique VIP · '+(money.price||'2,99 €');
  $('buy').disabled=false;
  $('restore').textContent=sim?'Mode test · Réinitialiser l’achat':'Restaurer mes achats'
@@ -391,15 +435,15 @@ const japan=[
 // L'indice de la pièce reste la clé physique. Les recettes ne stockent que ces indices.
 const CULTURES={jp:{name:'Japon',vip:false,decor:'Kiosque traditionnel',palette:['#ff8b76','#385950','#ffd595'],items:names,recipes:japan,art:[],colors}};
 const codes=['jp','ma','fr','us','it','mx','kr','th','lb','br'];
-const menusDuMonde=`Maroc|Médina|087d79 2363a5 ffc354|Olive,Datte,Corne de gazelle,Briouate,Baghrir,Msemen,Pastilla,Brochette,Tajine poulet,Tanjia,Couscous Royal|olive date moon triangle pancake square pie stick tajine pot bowl|dattes et noix;La datte pousse en grappes sur le palmier dattier.|amandes et fleur d’oranger;La pâte fine enveloppe une farce en croissant.|feuille de brick et fromage;On peut aussi plier la briouate en cigare.|semoule et levure;La fermentation donne au baghrir ses mille trous.|semoule et huile;Le pliage en carré crée le feuilletage.|poulet et amandes;Le sucre et la cannelle décorent souvent la pastilla.|viande et cumin;La cuisson sur braises parfume les dés de viande.|poulet, olives et citron confit;Le couvercle conique ramène la vapeur vers le plat.|bœuf, ail et cumin;À Marrakech, la tanjia cuit lentement dans une jarre.|semoule, légumes et agneau;Les grains gonflent à la vapeur dans le couscoussier.
-France|Boulangerie|315584 de6a78 ffda90|Grain de café,Macaron,Madeleines,Canelé,Éclair,Pain au chocolat,Croissant,Tartelette,Paris-Brest,Mille-feuille,Pièce Montée|bean macaron shell mold eclair square moon pie ring stack cake|amande, sucre et blanc d’œuf;La petite bordure sous la coque se nomme la collerette.|œufs, beurre et farine;Le moule imprime une coquille sur la madeleine.|lait, vanille et sucre;Le canelé bordelais se reconnaît à sa croûte caramélisée.|pâte à choux et chocolat;On garnit le chou allongé après cuisson.|pâte levée feuilletée et chocolat;La pâte s’enroule autour de bâtons de chocolat.|beurre, farine et levure;Le tourage superpose beurre et pâte en fines couches.|pâte sablée, crème et fraises;Une cuisson à blanc prépare le fond avant le garnissage.|pâte à choux et praliné;Sa couronne évoque une roue de vélo.|feuilletage et crème pâtissière;Le glaçage traditionnel se décore au peigne.|choux, crème et caramel;Le caramel colle les choux en pyramide.
-USA|Diner rétro|c93668 263462 67eeff|Frite,Nugget,Onion Ring,Donut,Cupcake,Hot-Dog,Pancakes,Cheeseburger,Milkshake,Pizza Slice,Méga Burger Royal|fry nugget ring donut cake dog stack burger drink slice burger|poulet et chapelure;La panure dore autour du poulet.|oignon et pâte à frire;Les couches de l’oignon forment les anneaux.|farine, levure et glaçage;Le trou aide le centre à cuire uniformément.|génoise et crème;La caissette individuelle maintient la forme du gâteau.|pain, saucisse et moutarde;La saucisse se glisse dans un petit pain fendu.|lait, œufs et farine;Les bulles de surface indiquent quand retourner la pâte.|pain, steak et cheddar;Le fromage fond sur le steak encore chaud.|lait et glace vanille;Le mixage fait mousser le lait.|pâte, tomate et mozzarella;À New York, on plie souvent la part en deux.|pain au sésame, steaks et cheddar;Les étages alternent viande chaude et garnitures fraîches.
-Italie|Trattoria|328154 c54235 ffd38e|Olive noire,Tomate cerise,Gnocchi,Bruschetta,Ravioli,Cannolo,Tiramisu,Lasagne,Calzone,Spaghetti,Pizza Napolitaine Géante|olive tomato gnocchi toast square roll stack stack moon bowl pizza|tomate et basilic;Une tomate cerise peut aussi être jaune.|pomme de terre et farine;Les stries retiennent la sauce.|pain, ail et tomate;On frotte le pain grillé avec une gousse d’ail.|pâte, ricotta et épinards;Les bords soudés enferment la farce.|pâte frite et ricotta;On garnit le tube au dernier moment pour garder son croquant.|café, biscuits et mascarpone;Les biscuits absorbent le café avant le repos au frais.|pâtes, ragù et béchamel;Les feuilles de pâte séparent les couches de sauce.|pâte à pizza, tomate et fromage;La pâte repliée dessine une demi-lune.|blé dur, tomate et basilic;L’amidon de l’eau de cuisson aide à lier la sauce.|farine, tomate et mozzarella;Le bord gonflé de la pizza s’appelle le cornicione.
-Mexique|Papel picado|ce396b 108582 ffd34b|Piment,Nacho,Churro,Empanada,Taco,Quesadilla,Tamale,Burrito,Enchilada,Guacamole Bowl,Fiesta Platter|chili triangle fry moon taco slice wrap wrap roll bowl platter|tortilla et fromage;La tortilla coupée en triangles devient croustillante.|farine, sucre et cannelle;Une douille étoilée dessine les stries.|pâte, viande et oignon;Les bords peuvent être tressés à la main.|tortilla, viande et coriandre;Une petite tortilla souple se replie autour de la garniture.|tortilla et fromage;La cuisson sur le comal dore la tortilla.|maïs, piment et poulet;Le tamal cuit à la vapeur dans une feuille.|tortilla de blé et haricots;Les extrémités repliées retiennent la garniture.|tortilla, poulet et sauce pimentée;La sauce enrobe la tortilla roulée.|avocat, citron vert et oignon;Le molcajete est un mortier en pierre.|tacos, salsa et haricots;Les sauces à part permettent de doser le piment.
-Corée|Marché de nuit|862eb2 202447 ff769a|Tteok,Mandu,Kimbap,Corn Dog,Tteokbokki,Japchae,Bibimbap,Poulet frit,Bingsu,Barbecue,Hot Pot Royal|gnocchi moon maki stick bowl bowl bowl nugget cake platter pot|pâte, chou et tofu;Les mandu peuvent être grillés ou cuits à la vapeur.|riz, algue et légumes;Une touche d’huile de sésame parfume le riz.|saucisse, pâte et chapelure;Des dés de pomme de terre peuvent couvrir la panure.|gâteaux de riz et gochujang;La sauce rouge enrobe les cylindres de riz.|vermicelles de patate douce et légumes;Les nouilles deviennent translucides à la cuisson.|riz, légumes et œuf;On mélange les garnitures au riz avant de manger.|poulet et fécule;Une seconde friture renforce le croustillant.|glace pilée et haricots rouges;La glace finement rasée évoque la neige.|bœuf, poire et sauce soja;La poire râpée attendrit la viande marinée.|bouillon, tofu et champignons;Les ingrédients mijotent ensemble à table.
-Thaïlande|Marché flottant|057e8c b84c34 ffc74e|Citron vert,Rouleau printemps,Satay,Som Tam,Mangue Sticky Rice,Pad Thaï,Curry Vert,Tom Yum,Crabe,Poisson vapeur,Ananas Royal|lime wrap stick bowl platter bowl bowl pot crab fish pineapple|galette, carotte et vermicelles;On replie les côtés avant de rouler la galette.|poulet, curcuma et cacahuètes;Les fines brochettes cuisent rapidement sur le gril.|papaye verte, citron vert et piment;Le pilon fait pénétrer la sauce dans les filaments.|mangue, riz gluant et coco;Le riz chaud absorbe le lait de coco.|nouilles de riz, tamarin et œuf;Le tamarin apporte une touche acidulée.|piment vert, basilic et lait de coco;La couleur vient des piments frais.|crevettes, citronnelle et galanga;Les aromates infusent dans le bouillon.|crabe, ail et poivre;La carapace rougit sous l’effet de la chaleur.|poisson, ail et citron vert;La vapeur préserve la chair délicate.|ananas, riz et noix de cajou;Le fruit évidé peut servir de plat.
-Liban|Jardin des cèdres|246e55 ba5942 efdab5|Pois chiche,Falafel,Feuille vigne,Sambousek,Fatayer,Taboulé,Baklava,Houmous,Chawarma,Mix Grill,Mezzé Royal|olive nugget wrap moon triangle bowl square bowl wrap stick platter|pois chiches, fèves et herbes;Les légumineuses trempées sont moulues avant friture.|feuilles de vigne, riz et citron;Les rouleaux sont serrés dans la casserole.|pâte, fromage et persil;Le chausson se ferme en demi-lune.|pâte, épinards et sumac;Trois plis emprisonnent les épinards.|persil, menthe, tomate et boulgour;Le persil domine le taboulé libanais.|pâte filo, pistaches et sirop;Les feuilles très fines forment un feuilletage craquant.|pois chiches, tahini et citron;Le tahini est une purée de sésame.|viande marinée, ail et pain;La broche verticale tourne devant la chaleur.|agneau, poulet et kafta;Les brochettes permettent des cuissons séparées.|houmous, taboulé et falafels;Le mezzé réunit plusieurs petits plats à partager.
-Brésil|Plage tropicale|07836c 1578af ffda43|Grain café,Brigadeiro,Pão de Queijo,Pastel,Coxinha,Tapioca,Açai Bowl,Moqueca,Feijoada,Picanha,Plateau Churrasco|bean truffle nugget square drop moon bowl pot bowl steak platter|cacao, beurre et lait concentré;On roule les bouchées dans des vermicelles au chocolat.|fécule de manioc et fromage;Le manioc donne à ce petit pain son cœur élastique.|pâte fine et fromage;La pâte gonfle et se couvre de bulles dans l’huile.|poulet effiloché et chapelure;La forme rappelle un pilon de poulet.|fécule de manioc et coco;Les grains hydratés se soudent sur la plaque chaude.|açaï, banane et granola;La pulpe de la baie colore le bol en violet.|poisson, tomate et poivron;La version bahianaise emploie souvent de l’huile de dendê.|haricots noirs et porc;Le mijotage épaissit le bouillon de haricots.|bœuf et gros sel;La couche de gras protège la viande sur le gril.|viandes grillées, farofa et vinaigrette;La farofa se prépare avec de la farine de manioc grillée.`;
+const menusDuMonde=`Maroc|Médina|087d79 2363a5 ffc354|Olive,Datte,Corne de gazelle,Briouate,Baghrir,Msemen,Pastilla,Brochette,Tajine poulet,Tanjia,Couscous Royal|olive date moon triangle pancake square pie stick tajine pot bowl|dattes et noix;Au Maroc, on rompt souvent le jeûne du Ramadan avec des dattes.|amandes et fleur d’oranger;Au Maroc, les cornes de gazelle accompagnent le thé à la menthe.|feuille de brick et fromage;Au Maroc, il existe aussi des briouates sucrées aux amandes et au miel.|semoule et levure;On sert souvent le baghrir avec du beurre fondu et du miel.|semoule et huile;Sur les marchés marocains, le msemen se cuit sur une plaque chaude.|poulet et amandes;La pastilla de fête marie souvent épices, cannelle et sucre glace.|viande et cumin;Au Maroc, les brochettes grillées se glissent dans du pain avec du cumin.|poulet, olives et citron confit;Au Maroc, le mot tajine désigne le récipient et le plat qui y mijote.|bœuf, ail et cumin;À Marrakech, la tanjia cuit lentement dans une jarre.|semoule, légumes et agneau;Le couscous du vendredi rassemble de nombreuses familles marocaines.
+France|Boulangerie|315584 de6a78 ffda90|Grain de café,Macaron,Madeleines,Canelé,Éclair,Pain au chocolat,Croissant,Tartelette,Paris-Brest,Mille-feuille,Pièce Montée|bean macaron shell mold eclair square moon pie ring stack cake|amande, sucre et blanc d’œuf;À Paris, le macaron associe deux coques autour d’une garniture.|œufs, beurre et farine;Commercy, en Lorraine, est célèbre pour ses madeleines en coquille.|lait, vanille et sucre;Le canelé bordelais se reconnaît à sa croûte caramélisée.|pâte à choux et chocolat;En pâtisserie française, le glaçage de l’éclair annonce souvent son parfum.|pâte levée feuilletée et chocolat;Dans le Sud-Ouest, le pain au chocolat s’appelle aussi chocolatine.|beurre, farine et levure;Le croissant fait partie des viennoiseries du petit déjeuner français.|pâte sablée, crème et fraises;Les pâtisseries françaises garnissent les tartelettes de fruits de saison.|pâte à choux et praliné;Sa couronne évoque une roue de vélo.|feuilletage et crème pâtissière;Le mille-feuille classique alterne trois plaques de feuilletage et deux couches de crème.|choux, crème et caramel;En France, la pièce montée de choux accompagne souvent les mariages.
+USA|Diner rétro|c93668 263462 67eeff|Frite,Nugget,Onion Ring,Donut,Cupcake,Hot-Dog,Pancakes,Cheeseburger,Milkshake,Pizza Slice,Méga Burger Royal|fry nugget ring donut cake dog stack burger drink slice burger|poulet et chapelure;Aux États-Unis, les nuggets sont souvent servis avec plusieurs sauces à tremper.|oignon et pâte à frire;Dans les diners américains, les onion rings remplacent parfois les frites.|farine, levure et glaçage;Aux États-Unis, on trouve des donuts en anneau et des beignets fourrés.|génoise et crème;Les cupcakes sont souvent servis individuellement aux anniversaires.|pain, saucisse et moutarde;Le hot-dog est un classique des stades de baseball américains.|lait, œufs et farine;Aux États-Unis, les pancakes du matin arrivent souvent en pile avec du sirop.|pain, steak et cheddar;Le cheeseburger des diners se sert souvent avec une tranche de cornichon.|lait et glace vanille;Dans les diners, le milkshake est parfois servi avec le surplus dans le gobelet en métal.|pâte, tomate et mozzarella;À New York, on plie souvent la part en deux.|pain au sésame, steaks et cheddar;Les menus américains appellent double un burger à deux steaks.
+Italie|Trattoria|328154 c54235 ffd38e|Olive noire,Tomate cerise,Gnocchi,Bruschetta,Ravioli,Cannolo,Tiramisu,Lasagne,Calzone,Spaghetti,Pizza Napolitaine Géante|olive tomato gnocchi toast square roll stack stack moon bowl pizza|tomate et basilic;En Italie, tomate et basilic accompagnent la mozzarella dans la caprese.|pomme de terre et farine;À Rome, le jeudi est traditionnellement le jour des gnocchi.|pain, ail et tomate;La bruschetta italienne met à l’honneur le pain grillé et l’huile d’olive.|pâte, ricotta et épinards;En Italie, les farces des raviolis varient selon les régions.|pâte frite et ricotta;En Sicile, la coque du cannolo se garnit de ricotta sucrée.|café, biscuits et mascarpone;En italien, tiramisù signifie littéralement « remonte-moi ».|pâtes, ragù et béchamel;À Bologne, les lasagnes traditionnelles utilisent des pâtes vertes aux épinards.|pâte à pizza, tomate et fromage;Le calzone napolitain existe aussi en version frite.|blé dur, tomate et basilic;En Italie, al dente décrit une pâte encore ferme sous la dent.|farine, tomate et mozzarella;Le bord gonflé de la pizza s’appelle le cornicione.
+Mexique|Papel picado|ce396b 108582 ffd34b|Piment,Nacho,Churro,Empanada,Taco,Quesadilla,Tamale,Burrito,Enchilada,Guacamole Bowl,Fiesta Platter|chili triangle fry moon taco slice wrap wrap roll bowl platter|tortilla et fromage;Au Mexique, les triangles de tortilla croustillants sont appelés totopos.|farine, sucre et cannelle;Dans les churrerías mexicaines, les churros accompagnent le chocolat chaud.|pâte, viande et oignon;Au Mexique, les empanadas se déclinent en versions salées et sucrées.|tortilla, viande et coriandre;Les taquerías proposent souvent plusieurs salsas pour garnir les tacos.|tortilla et fromage;À Mexico, il faut parfois préciser que l’on veut sa quesadilla avec du fromage.|maïs, piment et poulet;Au Mexique, les tamales se partagent notamment à la Chandeleur.|tortilla de blé et haricots;Dans le nord du Mexique, la tortilla de blé est très répandue.|tortilla, poulet et sauce pimentée;Les enchiladas verdes doivent leur couleur à une sauce aux tomatilles.|avocat, citron vert et oignon;Le molcajete est un mortier en pierre.|tacos, salsa et haricots;Les repas de fête mexicains peuvent réunir tortillas, haricots et plusieurs salsas.
+Corée|Marché de nuit|862eb2 202447 ff769a|Tteok,Mandu,Kimbap,Corn Dog,Tteokbokki,Japchae,Bibimbap,Poulet frit,Bingsu,Barbecue,Hot Pot Royal|gnocchi moon maki stick bowl bowl bowl nugget cake platter pot|pâte, chou et tofu;Les mandu se servent aussi en soupe pour le Nouvel An coréen.|riz, algue et légumes;En Corée, le kimbap se glisse souvent dans les paniers de pique-nique.|saucisse, pâte et chapelure;Dans les rues de Corée, on peut saupoudrer le corn dog de sucre.|gâteaux de riz et gochujang;Le tteokbokki est un classique des stands de rue coréens.|vermicelles de patate douce et légumes;Le japchae accompagne souvent les repas de fête en Corée.|riz, légumes et œuf;À Jeonju, le bibimbap est une spécialité locale.|poulet et fécule;En Corée, on accompagne souvent le poulet frit de radis blanc mariné.|glace pilée et haricots rouges;Le patbingsu associe glace pilée et haricots rouges sucrés.|bœuf, poire et sauce soja;Au barbecue coréen, on peut envelopper la viande dans une feuille de laitue.|bouillon, tofu et champignons;Le jeongol coréen se partage autour d’un plat qui mijote à table.
+Thaïlande|Marché flottant|057e8c b84c34 ffc74e|Citron vert,Rouleau printemps,Satay,Som Tam,Mangue Sticky Rice,Pad Thaï,Curry Vert,Tom Yum,Crabe,Poisson vapeur,Ananas Royal|lime wrap stick bowl platter bowl bowl pot crab fish pineapple|galette, carotte et vermicelles;En Thaïlande, les rouleaux frits sont souvent proposés avec une sauce douce.|poulet, curcuma et cacahuètes;En Thaïlande, le satay se sert souvent avec du concombre mariné.|papaye verte, citron vert et piment;Dans le nord-est thaïlandais, le som tam accompagne volontiers le riz gluant.|mangue, riz gluant et coco;En Thaïlande, le riz gluant à la mangue est un dessert de saison.|nouilles de riz, tamarin et œuf;En Thaïlande, on peut ajuster son pad thaï avec du citron vert et du piment.|piment vert, basilic et lait de coco;Le curry vert thaï accompagne souvent un bol de riz jasmin.|crevettes, citronnelle et galanga;Dans tom yum kung, le mot kung désigne la crevette.|crabe, ail et poivre;En Thaïlande, le crabe se cuisine aussi au wok avec de la poudre de curry.|poisson, ail et citron vert;En Thaïlande, on sert souvent le poisson entier avec ail, piment et citron vert.|ananas, riz et noix de cajou;Le riz sauté thaï à l’ananas peut être servi dans le fruit évidé.
+Liban|Jardin des cèdres|246e55 ba5942 efdab5|Pois chiche,Falafel,Feuille vigne,Sambousek,Fatayer,Taboulé,Baklava,Houmous,Chawarma,Mix Grill,Mezzé Royal|olive nugget wrap moon triangle bowl square bowl wrap stick platter|pois chiches, fèves et herbes;Au Liban, on accompagne souvent les falafels de sauce au tahini.|feuilles de vigne, riz et citron;Au Liban, les feuilles de vigne sans viande peuvent se servir froides dans le mezzé.|pâte, fromage et persil;Les sambouseks font partie des petites bouchées chaudes du mezzé libanais.|pâte, épinards et sumac;Au Liban, on replie souvent les fatayers aux épinards en triangle.|persil, menthe, tomate et boulgour;Dans le taboulé libanais, le persil occupe plus de place que le boulgour.|pâte filo, pistaches et sirop;Dans les pâtisseries libanaises, le sirop peut être parfumé à la fleur d’oranger.|pois chiches, tahini et citron;Dans le mezzé libanais, on partage le houmous avec du pain plat.|viande marinée, ail et pain;Au Liban, le chawarma de poulet est souvent accompagné de toum, une crème d’ail.|agneau, poulet et kafta;Au Liban, le chich taouk est une brochette de poulet mariné.|houmous, taboulé et falafels;Le mezzé réunit plusieurs petits plats à partager.
+Brésil|Plage tropicale|07836c 1578af ffda43|Grain café,Brigadeiro,Pão de Queijo,Pastel,Coxinha,Tapioca,Açai Bowl,Moqueca,Feijoada,Picanha,Plateau Churrasco|bean truffle nugget square drop moon bowl pot bowl steak platter|cacao, beurre et lait concentré;Au Brésil, les brigadeiros sont des incontournables des anniversaires.|fécule de manioc et fromage;Ce petit pain au fromage est une spécialité du Minas Gerais.|pâte fine et fromage;Au Brésil, le pastel des marchés se déguste souvent avec du jus de canne.|poulet effiloché et chapelure;En portugais, coxinha signifie « petite cuisse », comme sa forme le suggère.|fécule de manioc et coco;Dans le nord-est brésilien, la tapioca se garnit aussi bien de fromage que de coco.|açaï, banane et granola;En Amazonie brésilienne, l’açaï accompagne aussi des plats salés.|poisson, tomate et poivron;La version bahianaise emploie souvent de l’huile de dendê.|haricots noirs et porc;Au Brésil, la feijoada se sert souvent avec du riz et des tranches d’orange.|bœuf et gros sel;La picanha est une découpe emblématique du churrasco brésilien.|viandes grillées, farofa et vinaigrette;Dans certaines churrascarias, les serveurs découpent les viandes à table.`;
 const goals=[[[1,2]],[[2,3]],[[3,3],[2,1]],[[4,3],[2,2]],[[5,3],[3,2]],[[6,2],[4,2]],[[7,2],[5,3]],[[8,1],[3,3]],[[9,1],[4,4]],[[10,1],[6,3]]];
 menusDuMonde.split('\n').forEach((row,index)=>{
  const [name,decor,palette,foods,art,...cards]=row.split('|'),items=foods.split(',');
@@ -410,25 +454,158 @@ menusDuMonde.split('\n').forEach((row,index)=>{
  CULTURES[codes[index+1]]={name,decor,items,art:art.split(' '),palette:palette.split(' ').map(x=>'#'+x),recipes,vip:true,colors:paints[index].split(' ').map(x=>'#'+x)}
 });
 let culture='jp',theme=CULTURES.jp,lessons=japan;
-const recipeKey=j=>culture==='jp'?'recipe.v6.'+j:'recipe.'+culture+'.'+j;
+// Le joueur historique conserve ses clés. Les autres carnets sont locaux à cet appareil.
+let player=clamp(Math.trunc(read('player')),0,3);
+const players=['Chef 1','Chef 2','Chef 3','Chef 4'];
+const recipeKey=(j,id=culture,p=player)=>(p?'p'+p+'.':'')+(id==='jp'?'recipe.v6.':'recipe.'+id+'.')+j;
+const pointsIn=(id,p=player)=>CULTURES[id].recipes.reduce((a,l,j)=>a+clamp(Math.trunc(read(recipeKey(j,id,p))),0,3),0);
+const totalStars=(p=player)=>codes.reduce((n,id)=>n+pointsIn(id,p),0);
+const ranks=[[0,'Apprenti'],[30,'Sous-Chef'],[150,'Chef Étoilé'],[300,'Maître du Monde']];
+const rankIndex=n=>ranks.reduce((a,[v],i)=>n>=v?i:a,0);
+const trial=()=>theme.vip&&!money.vip;
+const gated=j=>trial()&&j>0;
+const el8=(tag,txt,cls)=>{let o=document.createElement(tag);if(txt!=null)o.textContent=txt;if(cls)o.className=cls;return o};
+function flag(id){
+ const b=el8('canvas',null,'flag'),old=c;b.width=180;b.height=120;c=b.getContext('2d');c.scale(3,3);
+ const r='#ce2036',w='white',g='#008051',blue='#163b87';
+ const band=(y,h,f)=>rect(0,y,60,h,0,f,null);
+ band(0,40,w);
+ switch(id){
+ case 'jp':oval(30,20,12,12,r);break;
+ case 'ma':band(0,40,r);c.beginPath();for(let j=0;j<=5;j++){let t=j*4*pi/5;c.lineTo(30+14*Math.sin(t),20-14*Math.cos(t))}paint(null,'#005b37',2.4);break;
+ case 'fr':case 'it':case 'mx':rect(0,0,20,40,0,id==='fr'?blue:g,null);rect(40,0,20,40,0,r,null);if(id==='mx'){oval(30,21,6,6,g);oval(30,18,5,5,'#b07932')}break;
+ case 'us':for(let i=0;i<13;i+=2)band(i*40/13,40/13,r);rect(0,0,26,21,0,blue,null);for(let i=0;i<5;i++)for(let j=0;j<4;j++)oval(3+5*i,3+5*j,1,1,w);break;
+ case 'kr':c.translate(30,20);c.rotate(.55);oval(0,0,10,10,r);path('M-10 0A10 10 0 0 0 10 0Q5 -8 0 0Q-5 8 -10 0',blue,null);for(let i of [-1,1])for(let j=0;j<3;j++){line(i*(16+3*j),-5,i*(16+3*j),5,'black',1.8)}c.rotate(-1.1);for(let i of [-1,1])for(let j=0;j<3;j++)for(let d of [-1,1])line(i*(16+3*j),d,i*(16+3*j),5*d,'black',1.8);break;
+ case 'th':band(0,40,r);band(7,26,w);band(13,14,blue);break;
+ case 'lb':band(0,10,r);band(30,10,r);path('M30 9L22 18H26L19 23H24L17 27H43L36 23H41L34 18H38Z',g,null);line(30,26,30,30,g,3);break;
+ case 'br':band(0,40,g);path('M4 20L30 3L56 20L30 37Z','#ffdf32',null);oval(30,20,10,10,blue);path('M21 17Q30 16 39 24',null,w,2);break
+ }
+ c=old;return b
+}
+function rotateCountry(delta){
+ if(busy||dialogResolve)return;
+ selectTheme(codes[(codes.indexOf(culture)+delta+10)%10]);
+ const bar=$('countryBar');bar.style.setProperty('--offset',delta>0?'6cqw':'-6cqw');
+ for(const item of bar.querySelectorAll('.country'))item.classList.add('slide')
+}
+function carousel(){
+ const bar=$('countryBar');bar.replaceChildren();
+ const arrow=d=>{const b=el8('button',d>0?'›':'‹','arrow');b.setAttribute('aria-label',d>0?'Pays suivant':'Pays précédent');b.onclick=()=>rotateCountry(d);return b};
+ bar.append(arrow(-1));
+ for(let d=-1;d<=1;d++){
+  const id=codes[(codes.indexOf(culture)+10+d)%10],n=pointsIn(id),btn=el8('button',null,'country');
+  btn.setAttribute('aria-pressed',String(!d));btn.append(flag(id),CULTURES[id].name,el8('small',n+'/30 ★'+(n===30?' ✓':'')));
+  btn.onclick=()=>d?rotateCountry(d):world();bar.append(btn)
+ }
+ bar.append(arrow(1));
+ $('passport').innerHTML='Classement &amp; Passeport<small>'+totalStars()+'/300 ★</small>';
+ $('academy').firstElementChild.nextElementSibling.textContent=trial()?'Niveau 1 gratuit · '+theme.name:'Campagne & recettes · '+theme.name;
+}
+let swipe=null;
+$('countryBar').onpointerdown=e=>{swipe=[e.clientX,e.clientY,e.pointerId]};
+$('countryBar').onpointercancel=()=>swipe=null;
+$('countryBar').onpointerup=e=>{
+ if(!swipe||swipe[2]!==e.pointerId)return;
+ const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];swipe=null;
+ if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy))rotateCountry(dx<0?1:-1)
+};
+$('countryBar').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rotateCountry(e.key==='ArrowLeft'?-1:1);$('countryBar').querySelector('[aria-pressed=true]').focus()}};
+// Adaptateur Capacitor facultatif. Le pont Android PlayGames expose submitScore et showLeaderboard.
+// L'identifiant doit désigner un classement numérique, meilleur total en premier.
+const PlayRanking={
+ leaderboardId:'',
+ async open(){
+  const bridge=window.Capacitor?.Plugins?.PlayGames,leaderboardId=this.leaderboardId;
+  if(!native||!bridge||!leaderboardId)return modal('Classement mondial\nGoogle Play Games est indisponible sur cette version. Tes étoiles restent sur cet appareil.','Fermer');
+  if(!await modal('Envoyer les '+totalStars()+' étoiles de '+players[player]+' à ton compte Google Play Games et ouvrir le classement mondial ?','Envoyer et ouvrir','Retour'))return;
+  await bridge.submitScore({leaderboardId,score:totalStars()});await bridge.showLeaderboard({leaderboardId})
+ }
+};
+function passport(){
+ const list=$('entries'),n=totalStars(),rank=rankIndex(n),next=ranks[rank+1];
+ $('catalog').hidden=false;$('catalog').scrollTop=0;list.replaceChildren();
+ $('heading').textContent='Classement & Passeport';$('intro').textContent=players[player]+' · '+codes.filter(id=>pointsIn(id)===30).length+' / 10 badges';
+ const hero=el8('div',null,'visit'),meter=el8('progress');meter.max=300;meter.value=n;
+ hero.append(el8('h3',ranks[rank][1]+' · '+n+'/300 ★'),meter,el8('small',next?'Encore '+(next[0]-n)+' ★ pour devenir '+next[1]:'Les dix cuisines sont maîtrisées !'));
+ const local=el8('button','Local'),global=el8('button','Mondial ↗');
+ local.setAttribute('aria-pressed','true');local.onclick=passport;global.onclick=()=>guard(()=>PlayRanking.open());hero.append(local,global);
+ const table=el8('table'),head=el8('tr');for(const h of ['Rang','Joueur','Titre','Étoiles'])head.append(el8('th',h));table.append(head);
+ let prev=-1,pos=0;
+ players.map((name,i)=>({name,i,total:totalStars(i)})).filter(x=>x.i===0||x.i===player||x.total>0||read('active.'+x.i)).sort((a,b)=>b.total-a.total).forEach(({name,i,total},j)=>{
+  if(total!==prev)pos=j+1;prev=total;
+  const row=el8('tr');for(let value of [pos,name+(i===player?' ●':''),ranks[rankIndex(total)][1],total])row.append(el8('td',value));table.append(row)
+ });
+ hero.append(table,el8('small','Joueur local · chaque chef garde ses étoiles'));
+ for(let i=0;i<players.length;i++){
+  const b=el8('button',players[i]);b.setAttribute('aria-pressed',String(i===player));
+  b.onclick=()=>{player=i;save('player',i);save('active.'+i,1);carousel();passport()};hero.append(b)
+ }
+ const badges=el8('div',null,'stamps');list.append(hero,el8('h3','Badges · 30 étoiles par pays'),badges);
+ for(const id of codes){
+  const count=pointsIn(id),won=count===30,b=el8('button',null,won?'won':'');
+  b.append(flag(id),CULTURES[id].name,el8('small',won?'🏅 '+CULTURES[id].items[10]:count+' / 30 ★'));
+  b.onclick=()=>{selectTheme(id);catalog(true)};badges.append(b)
+ }
+}
+$('passport').onclick=passport;
+
+function preview(id){
+ const img=el8('canvas');img.width=280;img.height=120;const old=c;
+ c=img.getContext('2d');c.scale(1.7,1.7);c.translate(2,-76);c.lineJoin=c.lineCap='round';stall(id,CULTURES[id]);c=old;return img
+}
+async function offerDialog(rush=false){
+ const price=money.price||'2,99 €',panel=$('shade').firstElementChild;
+ panel.classList.add('offer');
+ const reply=modal('',(sim?'Tester le VIP':'Débloquer le VIP')+' · '+price,'Retour');
+ const msg=$('msg'),previews=el8('div',null,'previews');
+ for(const id of ['ma','fr','us']){const item=el8('b');item.append(preview(id),CULTURES[id].name);previews.append(item)}
+ msg.append(el8('h2','★ Passeport VIP'),el8('b','10 cuisines · 100 recettes · 300 étoiles'),previews,
+ el8('p','Japon, Maroc, France, USA, Italie, Mexique, Corée, Thaïlande, Liban et Brésil.'),
+ el8('p','Tous les niveaux et Service Rush illimité, sans aucune publicité.'),
+ el8('small','Chef doré · +5 s de patience · Pouvoirs sans pub'),
+ el8('small',sim?'Simulation gratuite · Aucun paiement':'Achat unique · '+price));
+ if(rush){const ad=el8('button','▶ 1 partie après une pub');ad.onclick=()=>dialogResolve('rush');msg.append(ad)}
+ try{return await reply}finally{panel.classList.remove('offer')}
+}
+const singleGame=Symbol('reward');
+async function askRush(){
+ if(!trial())return start();
+ const id=culture;
+ let play=false;
+ await guard(async()=>{
+  const result=await money.purchase(true);
+  if(result==='rush')play=await money.rewarded('rush');else play=money.vip
+ });
+ if(play&&id===culture&&['home','over'].includes(state))start(false,0,singleGame)
+}
+function paywall(j,campaign){
+ return guard(async()=>{
+  const id=culture;await money.purchase();
+  if(id===culture&&money.vip){
+   if(!campaign&&starsAt(j)||campaign&&(!j||starsAt(j-1)))recipeCard(j,campaign);
+   else catalog(campaign)
+  }
+ })
+}
+
 function selectTheme(id){
- const t=CULTURES[id];if(!t||t.vip&&!money.vip||!['home','over'].includes(state))return;
+ const t=CULTURES[id];if(!t||!['home','over'].includes(state))return;
  culture=id;theme=t;names=t.items;colors=t.colors;dishNames=id==='jp'?japanNames:names;
  lessons=t.recipes;sprites=buildSprites();save('world',codes.indexOf(id));menus()
 }
 function world(){
  const grid=$('entries');grid.replaceChildren();$('catalog').hidden=false;$('catalog').scrollTop=0;
- $('heading').textContent='Cuisines du monde';$('intro').textContent=money.vip?'Pass VIP · 10 destinations':'Japon gratuit · 9 destinations avec le pack VIP';
+ $('heading').textContent='Cuisines du monde';$('intro').textContent=money.vip?'Pass VIP · 10 destinations':'Japon gratuit · Niveau 1 offert dans chaque pays';
  const box=document.createElement('div');box.className='world';grid.append(box);
  for(const id of codes){
   const t=CULTURES[id],locked=t.vip&&!money.vip,btn=document.createElement('button');
   btn.setAttribute('aria-pressed',String(id===culture));
-  const img=document.createElement('canvas');img.width=280;img.height=120;let old=c;c=img.getContext('2d');c.scale(1.7,1.7);c.translate(2,-76);c.lineJoin=c.lineCap='round';
-  stall(id,t);c=old;
+  const img=preview(id);
+
   const title=document.createElement('b'),info=document.createElement('small');title.textContent=t.name;
-  info.textContent=locked?'★ VIP':id===culture?'✓ En cours':t.decor;
+  info.textContent=pointsIn(id)+'/30 ★ · '+(locked?'Niv. 1 gratuit':id===culture?'En cours':'Accès libre');
   btn.append(img,title,info);box.append(btn);
-  btn.onclick=()=>guard(async()=>{if(locked&&!money.vip)await money.purchase();if(!t.vip||money.vip)selectTheme(id);else world()})
+  btn.onclick=()=>selectTheme(id);
  }
  $('back').onclick=menus
 }
@@ -464,12 +641,12 @@ function catalog(campaign){
  const rows=document.createElement('div');rows.id='lessons';list.append(rows);
  lessons.forEach((l,j)=>{
   const row=document.createElement('button'),n=starsAt(j);
-  row.disabled=campaign?j>0&&!starsAt(j-1):!n;
+  const premium=gated(j);row.disabled=!premium&&(campaign?j>0&&!starsAt(j-1):!n);if(premium)row.className='premium';
   const icon=recipeImage(l.targets[0][0]);
   if(culture==='jp'&&j===8)icon.src=chirashiIcon();
   row.append(icon);
   const title=document.createElement('b');title.textContent=(j+1)+'. '+l.title;row.append(title);
-  const tip=document.createElement('span');tip.textContent=n?stars(n):row.disabled?'Verrouillé':l.limit+' coups';
+  const tip=document.createElement('span');tip.textContent=premium?'★ VIP':n?stars(n):row.disabled?'Verrouillé':l.limit+' coups';
   row.append(tip);row.onclick=()=>recipeCard(j,campaign);rows.append(row)
  });
  if(!campaign){
@@ -493,7 +670,7 @@ function guide(){
  });$('catalog').scrollTop=0
 }
 function recipeCard(j,campaign){
- if(campaign?j>0&&!starsAt(j-1):!starsAt(j))return;
+ if(gated(j))return paywall(j,campaign); if(campaign?j>0&&!starsAt(j-1):!starsAt(j))return;
  const l=lessons[j];$('catalog').hidden=false;$('catalog').scrollTop=0;
  $('heading').textContent=l.title;$('intro').textContent='Fiche '+(j+1)+' / 10   •   '+stars(starsAt(j));
  const card=document.createElement('div');card.className='card';
@@ -517,11 +694,12 @@ $('book').onclick=()=>catalog(false);$('academy').onclick=()=>catalog(true);
 $('back').onclick=()=>{state='home';menus()};
 function passed(){
  state='passed';pointer=null;
- const l=lessons[chapter],n=earned(l,used),first=!starsAt(chapter);
+ const l=lessons[chapter],n=earned(l,used),first=!starsAt(chapter),previous=pointsIn(culture),oldRank=rankIndex(totalStars());
  save(recipeKey(chapter),Math.max(starsAt(chapter),n));
  const final=chapter===lessons.length-1;
- modal(stars(n)+'\n'+l.title+' • Bravo !\n'+used+' coups joués · '+score+' points\n'+(first?'Fiche ajoutée au Livre de Recettes.':'Meilleur résultat  '+stars(starsAt(chapter)))+(final?'\nDiplôme de Sushiman !':''),final?'Livre de Recettes':'Niveau suivant','Académie Sushi').then(next=>{
-  state='home';menus();if(next&&!final)recipeCard(chapter+1,true);else catalog(!next)
+ const reward=(previous<30&&pointsIn(culture)===30?'\n🏅 Badge '+theme.name+' · '+names[10]:'')+(oldRank<rankIndex(totalStars())?'\nNouveau titre · '+ranks[rankIndex(totalStars())][1]:'');
+ modal(stars(n)+'\n'+l.title+' • Bravo !\n'+used+' coups joués · '+score+' points\n'+(first?'Fiche ajoutée au Livre de Recettes.':'Meilleur résultat  '+stars(starsAt(chapter)))+reward+(final?'\nDiplôme de Sushiman !':''),final?'Livre de Recettes':gated(chapter+1)?'Niveau suivant · VIP':'Niveau suivant','Académie Sushi').then(next=>{
+  state='home';menus();if(next&&!final){catalog(true);recipeCard(chapter+1,true)}else catalog(!next)
  })
 }
 function makeDeck(){
@@ -941,7 +1119,8 @@ function roll(){
  if(!targets.length)return 0;
  return Math.min(4,targets[Math.floor(rand()*targets.length)][0]-1)
 }
-function start(isAcademy=false,level=0){
+function start(isAcademy=false,level=0,ticket=null){
+ if(busy||dialogResolve)return;if(isAcademy&&gated(level))return paywall(level,true);if(!isAcademy&&trial()&&ticket!==singleGame)return askRush();
  if(busy||dialogResolve||isAcademy&&level>0&&!starsAt(level-1))return;academy=isAcademy;chapter=level;unlock();M=window.Matter;objects=[];particles=[];pairs=[];
  if(M){
  engine=M.Engine.create({enableSleeping:true,positionIterations:10,velocityIterations:7});engine.gravity.y=1.36;
@@ -951,7 +1130,7 @@ function start(isAcademy=false,level=0){
  }
  state='play';acc=0;clock=ready=shake=score=0;resetShop();rescued=false;free=[true,true,true];cool=[0,0,0];aim=180;used=extra=settled=lastActivity=0;progress=academy?lessons[chapter].targets.map(()=>0):[];if(academy)makeDeck();current=roll();next=roll();menus();updateButtons()
 }
-$('start').onclick=()=>start();
+$('start').onclick=()=>askRush();
 function contact(a,b){if(a.i!==undefined&&a.i===b.i&&a.i<10)pairs.push([a,b])}
 function drop(){
  if(state!=='play'||busy||dialogResolve||clock+1e-6<ready||(academy&&(remaining()<=0||order.completed!==null)))return;
@@ -1084,15 +1263,15 @@ function home(t){
  let lost=state==='over';
  for(let i=0;i<10;i++)rect(i*38-10,-22,38,53,16,i%2?theme.palette[0]:cream,ink,2.5);
  rect(18,45,144,31,16,cream,ink,2);star(36,60,10);label('Record  '+best,99,61,14,ink,0,107);
- label(lost?'FIN DE PARTIE':'Sushi Merge:',180,115+Math.sin(t/530)*2,lost?30:47,'#ff8368',7,310);
- label(lost?score:'Kawaii Bento',180,161,lost?42:25,lost?gold:cream,5,280);
- oval(180,315,135,13,'#e6ce9e');
+ label(lost?'FIN DE PARTIE':'Sushi Merge:',180,107+Math.sin(t/530)*2,lost?30:40,'#ff8368',7,310);
+ label(lost?score:'Kawaii Bento',180,139,lost?36:21,lost?gold:cream,5,280);
+ c.save();c.translate(61,62);c.scale(.66,.57);oval(180,315,135,13,'#e6ce9e');
  for(let i=0;i<3;i++){let u=(t/1600+i/3)%1;c.globalAlpha=1-u;oval(158+i*22,213-25*u,5+u*5,6+u*6,'#fff');c.globalAlpha=1}
  food(10,180,254+Math.sin(t/450)*4,71,.035*Math.sin(t/530));
  food(2,82,281+Math.sin(t/360)*5,39,-.18);food(4,279,280+Math.cos(t/420)*6,41,.19);
- for(let [x,y] of [[43,222],[309,209],[92,187],[325,260]])star(x,y,8+Math.sin(t/230+x)*2);
- counter(326);
- if(lost)label(academy?'Leçon '+(chapter+1):served+' commande'+(served===1?'':'s'),89,205,13,green)
+ for(let [x,y] of [[43,222],[309,209],[68,197],[325,260]])star(x,y,8+Math.sin(t/230+x)*2);
+ c.restore();counter(253);
+ if(lost)label(academy?'Leçon '+(chapter+1):served+' commande'+(served===1?'':'s'),64,160,13,green)
 }
 function game(){
  const spent=academy&&remaining()===0;
