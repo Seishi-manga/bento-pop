@@ -16,8 +16,8 @@ button:disabled{opacity:.65;cursor:default}
 #music svg,#sound svg{width:100%;height:100%}
 #music[aria-pressed=false],#sound[aria-pressed=false]{background:#f6ddd1}
 #music[aria-pressed=false]:after,#sound[aria-pressed=false]:after{content:'';position:absolute;width:82%;height:.85cqw;background:#b72f28;transform:rotate(-45deg);border-radius:1cqw}
-#music.empty:after{content:'+';background:#ffdf72;color:#4a2e1b;transform:none;width:4cqw;height:4cqw;border-radius:50%;right:-1cqw;bottom:0;line-height:3.7cqw;font-size:4cqw}
-#music.empty{background:#ffefb9}
+
+
 #pause{top:7.1%;right:3.2%;width:25%;aspect-ratio:auto;height:4.25%;border-radius:5cqw;font-size:3.6cqw;padding:0}
 #pause:not([hidden])~#music,#pause:not([hidden])~#sound{top:.9%}
 #pause:not([hidden])~#music{right:17%}
@@ -159,7 +159,7 @@ article button{margin:2cqw;width:90%}
 <button id="privacy" hidden style="position:absolute;top:7%;left:49%;font-size:3cqw" class="link">Confidentialité</button>
 <button id="pause" hidden aria-label="Pause">Ⅱ Pause</button>
 <button id="music" aria-label="Musique"><svg viewBox="0 0 24 24" fill="#4a2e1b" aria-hidden="true"><path d="M7 4L21 1V16A4 3.5 0 1 1 18 12.6V7L10 9V19A4 3.5 0 1 1 7 15.6Z"/></svg></button>
-<input hidden id="musicFile" type="file" accept=".wav,audio/wav">
+
 <button id="sound" aria-label="Effets et voix"><svg viewBox="0 0 24 24" fill="#4a2e1b"><path d="M1 8H6L13 2V22L6 16H1Z"/><path d="M16 8Q20 12 16 16M19 4Q26 12 19 20" id="waves" stroke="#4a2e1b" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg></button>
 <div id="powers" hidden><button id="shake">Secouer
 le Bento<small></small></button><button id="sticks">Baguettes
@@ -335,23 +335,49 @@ clock=0,next=0,current=0,aim=180,ready=0,shake=0,pointer=null,particles=[],objec
 rescued=false,free=[true,true,true],cool=[0,0,0],busy=false,toastTimer,dialogResolve;
 function toast(t){clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
 // Une seule horloge Web Audio. Les entrées sont dans l'ordre des destinations.
-// Boucles originales Sound, prises dans un WAV local de 102,3 s. Aucun appel réseau.
+// Domaine public. J. S. Bach, Das wohltemperierte Klavier I, BWV 846/1.
+// Prélude en do majeur, mesures 1 à 19, manuscrit de 1722, première page.
+// https://commons.wikimedia.org/wiki/File:Bach-wtc1-prelude1-ms.jpg
+// Lecture du dessin de doubles croches répété deux fois par mesure.
+// Chaque ligne contient les cinq hauteurs écrites, do central = 60.
+const BWV846=[
+ [60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76],
+ [60,64,69,76,81],[60,62,66,69,74],[59,62,67,74,79],[59,60,64,67,72],
+ [57,60,64,67,72],[50,57,62,66,72],[55,59,62,67,71],[55,58,64,67,73],
+ [53,57,62,69,74],[53,56,62,65,71],[52,55,60,67,72],[52,53,57,60,65],
+ [50,53,57,60,65],[43,50,55,59,65],[48,52,55,60,64]
+];
+const figures846=[0,1,2,3,4,2,3,4];
+// Couleurs instrumentales du même extrait : attaque, décroissance, spectre.
+const timbres={
+ jp:[.006,.47,[1,.43,.22,.11,.08,.04,.03]],
+ ma:[.009,.42,[1,.65,.32,.13,.06,.025]],
+ fr:[.027,.69,[1,.44,.28,.18,.11,.061]],
+ us:[.017,.54,[1,.04,.21,.03,.067]],
+ it:[.005,.34,[1,.53,.26,.18,.11,.09,.04,.03]],
+ mx:[.008,.46,[1,.59,.22,.14,.08]],
+ kr:[.012,.51,[1,.32,.21,.08,.04,.05]],
+ th:[.005,.32,[1,.08,.027,.19,.018]],
+ lb:[.006,.49,[1,.5,.38,.16,.135,.066,.05]],
+ br:[.015,.56,[1,.42,.13,.05,.024]]
+};
+
 const kitchens={
- jp:['Japon','i ra sha i','ya ta','koto · Yo',0,10.1],
- ma:['Maroc','mar ha ba','wa hu','oud · Hijaz',10.1,20.2],
- fr:['France','bon jur','wu hu','accordéon · musette',20.2,31.6],
- us:['USA','he lo','wu hu','synthé rétro',31.6,41.7],
- it:['Italie','cha o','bra vo','mandoline',41.7,51.8],
- mx:['Mexique','o la','bra vo','guitare mariachi',51.8,61.9],
- kr:['Corée','an nyoŋ','a sa','gayageum',61.9,72],
- th:['Thaïlande','sa wat di','ye','ranat',72,82.1],
- lb:['Liban','mar ha ba','ya la','qanun',82.1,92.2],
- br:['Brésil','o la','e ba','bossa nova',92.2,102.3]
+ jp:['Japon','i ra sha i','ya ta','koto'],
+ ma:['Maroc','mar ha ba','wa hu','oud'],
+ fr:['France','bon jur','wu hu','accordéon'],
+ us:['USA','he lo','wu hu','synthé rétro'],
+ it:['Italie','cha o','bra vo','mandoline'],
+ mx:['Mexique','o la','bra vo','guitare'],
+ kr:['Corée','an nyoŋ','a sa','gayageum'],
+ th:['Thaïlande','sa wat di','ye','ranat'],
+ lb:['Liban','mar ha ba','ya la','qanun'],
+ br:['Brésil','o la','e ba','guitare douce']
 };
 const vowels={a:[870,1420,2840],e:[575,2030,2870],i:[340,2440,3200],o:[515,900,2530],u:[360,820,2400],m:[285,970,2050]};
 const CulturalAudioEngine={
  ctx:null,music:!!read('music',1),effects:!!read('effects',read('sound',1)),
- bpm:95,buffer:null,loop:null,selected:null,noise:null,restoring:false,restored:false,
+ bpm:95,selected:null,noise:null,step846:0,nextAt:0,volume:-1,
  combo:0,lastMerge:-Infinity,beatAt:0,lastTime:0,nextWarning:0,activeEvent:null,
  init(){
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -362,82 +388,142 @@ const CulturalAudioEngine={
     limit.threshold.value=-14;limit.ratio.value=5;limit.attack.value=.004;limit.release.value=.15;
     limit.connect(a.destination);
     this.fx=a.createGain();this.bgm=a.createGain();this.fx.connect(limit);this.bgm.connect(limit);
-    this.fx.gain.value=this.effects?.79:0;this.bgm.gain.value=this.music?.32:0;
+    this.fx.gain.value=this.effects?.79:0;this.bgm.gain.value=0;
+    this.room=a.createBiquadFilter();this.room.type='lowpass';this.room.frequency.value=3750;
+    this.room.connect(this.bgm);
+    const space=a.createDelay(.3),wet=a.createGain();
+    space.delayTime.value=.086;wet.gain.value=.105;
+    this.room.connect(space).connect(wet).connect(this.bgm);
+    this.switchTrack();this.timer=setInterval(()=>this.sequence(),36);
+    a.onstatechange=()=>{if(a.state==='running')this.sequence()};
     this.noise=a.createBuffer(1,a.sampleRate,a.sampleRate);
     const samples=this.noise.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
    }catch{this.ctx=null;return}
   }
   if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
-  if(!this.restored&&!this.restoring)this.loading=this.restore();
- },
- // Le stockage hors ligne est séparé des sauvegardes des joueurs.
- async bank(bytes){
-  if(!window.indexedDB)throw Error('IndexedDB');
-  const db=await new Promise((ok,no)=>{
-   const q=indexedDB.open('bento-soundtrack',1);
-   q.onupgradeneeded=()=>q.result.createObjectStore('audio');
-   q.onsuccess=()=>ok(q.result);q.onerror=q.onblocked=()=>no(Error('Stockage audio'))
-  });
-  try{return await new Promise((ok,no)=>{
-   const tx=db.transaction('audio',bytes?'readwrite':'readonly'),store=tx.objectStore('audio');
-   const request=bytes?store.put(bytes,'world95'):store.get('world95');
-   tx.oncomplete=()=>ok(request.result);tx.onabort=tx.onerror=()=>no(Error('Stockage audio'))
-  })}finally{db.close()}
- },
- async restore(){
-  this.restoring=true;
-  try{const bytes=await this.bank();if(bytes&&!this.buffer)await this.install(bytes,false)}
-  catch{}finally{this.restored=true;this.restoring=false;this.controls()}
- },
- async install(bytes,remember=true){
-  if(!this.ctx||!bytes||bytes.byteLength>48*1024*1024||String.fromCharCode(...new Uint8Array(bytes,8,4))!=='WAVE')throw Error('Format audio');
-  const decoded=await this.ctx.decodeAudioData(bytes.slice(0));
-  if(Math.abs(decoded.duration-102.3)>.12)throw Error('Durée');
-  if(!remember&&this.buffer)return;
-  this.buffer=decoded;this.selected=null;
-  if(remember){this.music=true;save('music',1)}
-  this.controls();this.switchTrack();
-  if(remember)try{await this.bank(bytes);toast('10 ambiances chargées sur cet appareil')}catch{toast('Musique disponible pour cette session')}
+  this.sequence();
  },
  switchTrack(){
-  if(!this.buffer||!this.music||!this.ctx||this.selected===culture)return;
-  const a=this.ctx,t=a.currentTime,profile=kitchens[culture];
-  if(this.loop){
-   this.loop.mix.gain.setTargetAtTime(0,t,.04);this.loop.src.stop(t+.24)
+  if(!this.ctx||this.selected===culture)return;
+  const a=this.ctx,parts=timbres[culture][2];
+  this.tone=a.createPeriodicWave(new Float32Array(parts.length+1),Float32Array.from([0,...parts]));
+  this.selected=culture
+ },
+ note(at,step,seconds){
+  const a=this.ctx,voice=figures846[step%8],key=BWV846[Math.floor(step/16)][voice];
+  const [attack,decay]=timbres[this.selected];
+  const osc=a.createOscillator(),amp=a.createGain();
+  osc.setPeriodicWave(this.tone);
+  osc.frequency.value=440*2**((key-69)/12);
+  const duration=seconds*(voice===0?8:voice===1?7:1);
+  const peak=(voice===0?.34:voice===1?.26:.235)*Math.min(1,Math.pow(440/osc.frequency.value,.43));
+  const stop=at+duration+.17;
+  amp.gain.setValueAtTime(.00001,at);
+  amp.gain.exponentialRampToValueAtTime(peak,at+attack);
+  amp.gain.exponentialRampToValueAtTime(peak*Math.exp(-duration/decay),at+duration);
+  amp.gain.exponentialRampToValueAtTime(.00001,stop);
+  osc.connect(amp).connect(this.room);
+  osc.onended=()=>{osc.disconnect();amp.disconnect()};
+  osc.start(at);osc.stop(stop+.01)
+ },
+ sequence(){
+  const a=this.ctx;if(!a||a.state!=='running'||document.hidden)return;
+  const t=a.currentTime,paused=!!dialogResolve||busy;
+  const level=(!this.music||paused)?0:state==='play'?.43:.34;
+  if(this.volume!==level){
+   this.volume=level;this.bgm.gain.setTargetAtTime(level,t,level?.048:.012)
   }
-  const src=a.createBufferSource(),mix=a.createGain();
-  src.buffer=this.buffer;src.loop=true;src.loopStart=profile[4];src.loopEnd=Math.min(profile[5],this.buffer.duration);
-  src.playbackRate.value=this.bpm/95;
-  src.connect(mix).connect(this.bgm);mix.gain.value=0;mix.gain.setTargetAtTime(1,t,.055);
-  src.start(t,src.loopStart);src.onended=()=>{src.disconnect();mix.disconnect()};
-  this.loop={src,mix};this.selected=culture
+  if(!level){this.nextAt=0;return}
+  this.switchTrack();
+  // L'horloge audio continue entre deux images. Pas de rafale après la veille.
+  if(this.nextAt<t)this.nextAt=t+.018;
+  while(this.nextAt<t+.145){
+   const seconds=15/this.bpm;
+   this.note(this.nextAt,this.step846,seconds);
+   this.nextAt+=seconds;this.step846=(this.step846+1)%(16*BWV846.length)
+  }
  },
  controls(){
-  const enabled=this.music&&!!this.buffer;
-  for(const [id,title,on] of [['sound','Effets et voix',this.effects],['music','Musique',enabled]]){
+  for(const [id,title,on] of [['sound','Effets et voix',this.effects],['music','Musique · Bach BWV 846 · '+kitchens[culture][3],this.music]]){
    const b=$(id);b.setAttribute('aria-pressed',String(on));
-   b.title=title+' · '+(on?'activés':'désactivés');
-   if(id==='music')b.title=this.buffer?'Musique · '+kitchens[culture][3]+(on?' · activée':' · désactivée'):'Musique · importer la bande-son WAV';
-   b.setAttribute('aria-label',b.title)
+   b.title=title+' · '+(on?'ON':'OFF');b.setAttribute('aria-label',b.title)
   }
-  $('music').classList.toggle('empty',!this.buffer)
  },
- async toggle(which){
+ toggle(which){
   this.init();if(!this.ctx)return toast('Web Audio indisponible');
-  if(which==='music'&&this.restoring)await this.loading;
-  if(which==='music'&&!this.buffer){
-   guard(async()=>{
-    if(await modal('Musique des 10 cuisines\nAucune bande-son installée. Importe le WAV World Bento Merge de 102,3 s pour activer les boucles. Le fichier reste sur cet appareil.','Choisir le WAV','Retour'))$('musicFile').click()
-   });return
-  }
   this[which]=!this[which];save(which,this[which]);this.controls();
   if(which==='effects'){
    this.fx.gain.setTargetAtTime(this.effects?.79:0,this.ctx.currentTime,.009);
    if(this.effects)this.drop()
-  }else if(this.music)this.switchTrack();
-  else if(this.loop){const {src,mix}=this.loop;mix.gain.setTargetAtTime(0,this.ctx.currentTime,.02);src.stop(this.ctx.currentTime+.12);this.loop=null;this.selected=null}
+  }else this.sequence()
  },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  // Un événement sonore se termine tout seul, même si le jeu change d'écran.
  play(node,at,length,volume,attack=.005){
   const g=this.ctx.createGain();g.gain.setValueAtTime(.00001,at);
@@ -532,11 +618,11 @@ const CulturalAudioEngine={
   const tension=playing&&(fever()||!!crisis||urgent);
   const target=tension?135:95;
   this.bpm=clamp(this.bpm+clamp(target-this.bpm,-dt*14,dt*22),95,135);
-  if(this.music&&this.buffer){
-   if(this.selected!==culture)this.switchTrack();
-   this.loop.src.playbackRate.setTargetAtTime(this.bpm/95,t,.055);
-   this.bgm.gain.setTargetAtTime(dialogResolve||busy?0:playing?.32:.17,t,.08)
-  }
+  this.sequence();
+
+
+
+
   if(!playing){this.beatAt=0;return}
   if(tension&&t>=this.beatAt){this.heart();this.beatAt=t+60/this.bpm}
   if(!tension)this.beatAt=0;
@@ -549,22 +635,24 @@ const CulturalAudioEngine={
  },
  visibility(){
   if(!this.ctx)return;
-  if(document.hidden)this.ctx.suspend().catch(()=>{});
+  if(document.hidden){this.nextAt=0;this.ctx.suspend().catch(()=>{})}
   else this.ctx.resume().catch(()=>{})
  }
 };
 const audioEngine=CulturalAudioEngine;
 document.addEventListener('pointerdown',()=>audioEngine.init(),{capture:true,passive:true});
+document.addEventListener('touchend',()=>audioEngine.init(),{capture:true,passive:true});
+document.addEventListener('click',()=>audioEngine.init(),true);
 document.addEventListener('keydown',()=>audioEngine.init(),true);
 $('sound').onclick=()=>audioEngine.toggle('effects');
 $('music').onclick=()=>audioEngine.toggle('music');
-$('musicFile').onchange=async e=>{
- const input=e.target,file=input.files?.[0];if(!file)return;input.value='';
- try{
-  if(file.size>48*1024*1024)throw Error('Taille');
-  await audioEngine.install(await file.arrayBuffer())
- }catch{toast('Choisis la bande-son WAV de 102,3 secondes')}
-};
+
+
+
+
+
+
+
 
 
 
